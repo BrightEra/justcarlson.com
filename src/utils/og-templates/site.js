@@ -2,13 +2,15 @@ import satori from "satori";
 import { SITE } from "@/config";
 import loadGoogleFonts from "../loadGoogleFont";
 
+const siteHost = new URL(SITE.website).hostname;
+
 export default async () => {
   return satori(
     {
       type: "div",
       props: {
         style: {
-          background: "#fefbfb",
+          background: "#161616",
           width: "100%",
           height: "100%",
           display: "flex",
@@ -21,12 +23,12 @@ export default async () => {
             props: {
               style: {
                 position: "absolute",
+                boxSizing: "border-box",
                 top: "-1px",
                 right: "-1px",
-                border: "4px solid #000",
-                background: "#ecebeb",
-                opacity: "0.9",
-                borderRadius: "4px",
+                border: "2px solid #2A2A2A",
+                background: "#111111",
+                borderRadius: "12px",
                 display: "flex",
                 justifyContent: "center",
                 margin: "2.5rem",
@@ -39,12 +41,15 @@ export default async () => {
             type: "div",
             props: {
               style: {
-                border: "4px solid #000",
-                background: "#fefbfb",
-                borderRadius: "4px",
+                position: "relative",
+                boxSizing: "border-box",
+                border: "2px solid #2A2A2A",
+                background: "#111111",
+                borderRadius: "12px",
                 display: "flex",
                 justifyContent: "center",
                 margin: "2rem",
+                padding: "56px 64px",
                 width: "88%",
                 height: "80%",
               },
@@ -55,9 +60,8 @@ export default async () => {
                     display: "flex",
                     flexDirection: "column",
                     justifyContent: "space-between",
-                    margin: "20px",
-                    width: "90%",
-                    height: "90%",
+                    width: "100%",
+                    height: "100%",
                   },
                   children: [
                     {
@@ -75,16 +79,37 @@ export default async () => {
                         },
                         children: [
                           {
+                            type: "div",
+                            props: {
+                              style: {
+                                width: "72px",
+                                height: "6px",
+                                background: "#DC143C",
+                                borderRadius: "3px",
+                                marginBottom: "32px",
+                              },
+                            },
+                          },
+                          {
                             type: "p",
                             props: {
-                              style: { fontSize: 72, fontWeight: "bold" },
+                              style: {
+                                margin: "0",
+                                fontSize: 72,
+                                fontWeight: "bold",
+                                color: "#F2F2F0",
+                              },
                               children: SITE.title,
                             },
                           },
                           {
                             type: "p",
                             props: {
-                              style: { fontSize: 28 },
+                              style: {
+                                margin: "16px 0 0 0",
+                                fontSize: 28,
+                                color: "#A8A8A4",
+                              },
                               children: SITE.desc,
                             },
                           },
@@ -98,14 +123,27 @@ export default async () => {
                           display: "flex",
                           justifyContent: "flex-end",
                           width: "100%",
-                          marginBottom: "8px",
-                          fontSize: 28,
+                          fontSize: 26,
+                          color: "#A8A8A4",
                         },
                         children: {
                           type: "span",
                           props: {
-                            style: { overflow: "hidden", fontWeight: "bold" },
-                            children: new URL(SITE.website).hostname,
+                            style: {
+                              overflow: "hidden",
+                              fontWeight: "bold",
+                              color: "#F2F2F0",
+                            },
+                            children: [
+                              siteHost,
+                              {
+                                type: "span",
+                                props: {
+                                  style: { color: "#DC143C" },
+                                  children: ".",
+                                },
+                              },
+                            ],
                           },
                         },
                       },
@@ -122,7 +160,7 @@ export default async () => {
       width: 1200,
       height: 630,
       embedFont: true,
-      fonts: await loadGoogleFonts(SITE.title + SITE.desc + SITE.website),
+      fonts: await loadGoogleFonts(SITE.title + SITE.desc + siteHost + "."),
     }
   );
 };
