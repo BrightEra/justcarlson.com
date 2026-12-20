@@ -40,7 +40,7 @@ const LEVEL_FILL: Record<0 | 1 | 2 | 3 | 4, string> = {
       <IconGitHub class="size-4 fill-transparent stroke-current stroke-[1.75]" aria-hidden="true" />
       <span>@{USERNAME}</span>
     </a>
-    <span class="font-mono text-xs text-secondary">
+    <span id="github-chart-total" class="font-mono text-xs text-secondary">
       {graph?.totalLabel ?? "Contribution activity · last 12 months"}
     </span>
   </div>
@@ -120,6 +120,25 @@ const LEVEL_FILL: Record<0 | 1 | 2 | 3 | 4, string> = {
 </div>
 
 <script>
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const CELL = 13;
+  const GAP = 3;
+  const STEP = CELL + GAP;
+  const LABEL_X = 32;
+  const TOP_Y = 20;
+  const DAY_LABELS = [
+    { row: 1, label: "Mon" },
+    { row: 3, label: "Wed" },
+    { row: 5, label: "Fri" },
+  ];
+
+  interface LiveGraph {
+    totalLabel: string | null;
+    weeks: number;
+    days: Array<{ date: string; level: number; col: number; row: number; label: string }>;
+    months: Array<{ col: number; label: string }>;
+  }
+
   function scrollChartToLatest() {
     const chart = document.getElementById("github-chart");
     if (chart && chart.scrollWidth > chart.clientWidth) {
@@ -127,6 +146,103 @@ const LEVEL_FILL: Record<0 | 1 | 2 | 3 | 4, string> = {
     }
   }
 
-  scrollChartToLatest();
-  document.addEventListener("astro:page-load", scrollChartToLatest);
+  function buildChartSvg(graph: LiveGraph): SVGSVGElement {
+    const width = LABEL_X + graph.weeks * STEP - GAP;
+    const height = TOP_Y + 7 * STEP - GAP;
+
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    svg.setAttribute("width", String(width));
+    svg.setAttribute("height", String(height));
+    svg.setAttribute("role", "img");
+    svg.setAttribute(
+      "aria-label",
+      `Justin Carlson's GitHub contribution graph (${graph.totalLabel ?? "last 12 months"})`
+    );
+    svg.setAttribute("class", "block h-auto w-full min-w-[680px]");
+
+    const labelsGroup = document.createElementNS(SVG_NS, "g");
+    labelsGroup.setAttribute("class", "fill-secondary font-mono text-[10px]");
+
+    for (const m of graph.months) {
+      const text = document.createElementNS(SVG_NS, "text");
+      text.setAttribute("x", String(LABEL_X + m.col * STEP));
+      text.setAttribute("y", "11");
+      text.textContent = m.label;
+      labelsGroup.appendChild(text);
+    }
+
+    for (const d of DAY_LABELS) {
+      const text = document.createElementNS(SVG_NS, "text");
+      text.setAttribute("x", "0");
+      text.setAttribute("y", String(TOP_Y + d.row * STEP + CELL - 3));
+      text.textContent = d.label;
+      labelsGroup.appendChild(text);
+    }
+
+    const cellsGroup = document.createElementNS(SVG_NS, "g");
+    for (const day of graph.days) {
+      const level = Math.max(0, Math.min(4, Math.trunc(day.level)));
+      const rect = document.createElementNS(SVG_NS, "rect");
+      rect.setAttribute("x", String(LABEL_X + day.col * STEP));
+      rect.setAttribute("y", String(TOP_Y + day.row * STEP));
+      rect.setAttribute("width", String(CELL));
+      rect.setAttribute("height", String(CELL));
+      rect.setAttribute("rx", "2");
+      rect.setAttribute("ry", "2");
+      rect.setAttribute("data-date", day.date);
+      rect.setAttribute("data-level", String(level));
+      rect.style.fill = `var(--gh-${level})`;
+
+      const title = document.createElementNS(SVG_NS, "title");
+      title.textContent = day.label;
+      rect.appendChild(title);
+
+      cellsGroup.appendChild(rect);
+    }
+
+    svg.appendChild(labelsGroup);
+    svg.appendChild(cellsGroup);
+    return svg;
+  }
+
+  async function hydrateLiveGitHubChart() {
+    const chart = document.getElementById("github-chart");
+    if (!chart) return;
+
+    scrollChartToLatest();
+
+    if (chart.dataset.hydrated === "true") return;
+    chart.dataset.hydrated = "true";
+
+    try {
+      const res = await fetch("/api/github-contributions", {
+        credentials: "omit",
+        headers: { Accept: "application/json" },
+      });
+      if (!res.ok) return;
+      const contentType = res.headers.get("content-type") ?? "";
+      if (!contentType.includes("application/json")) return;
+
+      const data = (await res.json()) as LiveGraph;
+      if (!Array.isArray(data?.days) || data.days.length < 50 || typeof data.weeks !== "number") {
+        return;
+      }
+
+      const svg = buildChartSvg(data);
+      chart.replaceChildren(svg);
+
+      const totalEl = document.getElementById("github-chart-total");
+      if (totalEl && typeof data.totalLabel === "string" && data.totalLabel) {
+        totalEl.textContent = data.totalLabel;
+      }
+
+      scrollChartToLatest();
+    } catch {
+      // Keep build-time inline SVG or fallback link silently
+    }
+  }
+
+  hydrateLiveGitHubChart();
+  document.addEventListener("astro:page-load", hydrateLiveGitHubChart);
 </script>
