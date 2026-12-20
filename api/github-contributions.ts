@@ -1,4 +1,4 @@
-import { fetchGitHubContributions } from "../src/utils/githubContributions";
+import { fetchGitHubContributions } from "../src/utils/githubContributions.js";
 
 const USERNAME = "justcarlson";
 
