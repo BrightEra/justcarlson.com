@@ -28,6 +28,11 @@ html[data-theme="light"] {
   --mark: #dc143c; /* Pure Crimson Signal (dots, squares, rules, period) */
   --muted: #e6e4dc;
   --dot-color: rgba(22, 22, 22, 0.1);
+  --gh-0: #e3e0d6;
+  --gh-1: #e9c8ce;
+  --gh-2: #d88092;
+  --gh-3: #c41034;
+  --gh-4: #7a0a20;
 }
 
 html[data-theme="dark"] {
@@ -41,6 +46,11 @@ html[data-theme="dark"] {
   --mark: #dc143c; /* Pure Crimson Signal (dots, squares, rules, period) */
   --muted: #1e1e1d;
   --dot-color: rgba(242, 242, 240, 0.07);
+  --gh-0: #242423;
+  --gh-1: #3e131c;
+  --gh-2: #75172a;
+  --gh-3: #b81838;
+  --gh-4: #f24462;
 }
 
 @theme {

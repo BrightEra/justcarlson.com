@@ -140,16 +140,42 @@ test.describe("Image fallback behavior", () => {
     await expect(page.locator("main")).toBeVisible();
   });
 
-  test("GitHub chart shows link fallback when blocked", async ({ page }) => {
-    // Block ghchart.rshah.org before navigation
-    await page.route("**/ghchart.rshah.org/**", (route) => route.abort("blockedbyclient"));
+  test("GitHub chart renders 5-level inline SVG without external requests", async ({ page }) => {
+    // Block all external requests to verify zero third-party chart dependency
+    await page.route("**/*", (route) => {
+      const url = route.request().url();
+      if (url.includes("localhost") || url.includes("127.0.0.1")) {
+        return route.continue();
+      }
+      return route.abort("blockedbyclient");
+    });
 
     await page.goto("/about");
     await page.waitForLoadState("networkidle");
 
-    // Wait for fallback (5 second timeout + processing)
+    const svg = page.locator("#github-chart svg");
     const fallbackLink = page.locator('#github-chart a[href="https://github.com/justcarlson"]');
-    await expect(fallbackLink).toBeVisible({ timeout: 7000 });
-    await expect(fallbackLink).toHaveText("View my contributions on GitHub");
+
+    // Either the inline 5-level SVG rendered (online build) or the accessible fallback link did (offline build)
+    if (await svg.isVisible()) {
+      const cells = svg.locator("rect[data-level]");
+      expect(await cells.count()).toBeGreaterThan(350);
+
+      for (const theme of ["dark", "light"] as const) {
+        await page.evaluate((t) => {
+          document.documentElement.setAttribute("data-theme", t);
+        }, theme);
+
+        // Verify all 5 intensity CSS variables resolve to distinct colors (guards against uniform ramp collapse)
+        const palette = await page.evaluate(() => {
+          const style = getComputedStyle(document.documentElement);
+          return [0, 1, 2, 3, 4].map((i) => style.getPropertyValue(`--gh-${i}`).trim());
+        });
+        expect(new Set(palette).size).toBe(5);
+      }
+    } else {
+      await expect(fallbackLink).toBeVisible();
+      await expect(fallbackLink).toHaveText("View my contributions on GitHub");
+    }
   });
 });

@@ -1,16 +1,48 @@
 ---
 import IconGitHub from "@/assets/icons/IconGitHub.svg";
-// GitHub contribution chart with graceful fallback
-// Shows shimmer loading state, falls back to text link if blocked/timeout
+import { fetchGitHubContributions } from "@/utils/githubContributions";
+
+const USERNAME = "justcarlson";
+const graph = await fetchGitHubContributions(USERNAME);
+
+const CELL = 13;
+const GAP = 3;
+const STEP = CELL + GAP;
+const LABEL_X = 32;
+const TOP_Y = 20;
+
+const svgWidth = graph ? LABEL_X + graph.weeks * STEP - GAP : 0;
+const svgHeight = TOP_Y + 7 * STEP - GAP;
+
+const DAY_LABELS = [
+  { row: 1, label: "Mon" },
+  { row: 3, label: "Wed" },
+  { row: 5, label: "Fri" },
+] as const;
+
+const LEVEL_FILL: Record<0 | 1 | 2 | 3 | 4, string> = {
+  0: "var(--gh-0)",
+  1: "var(--gh-1)",
+  2: "var(--gh-2)",
+  3: "var(--gh-3)",
+  4: "var(--gh-4)",
+};
 ---
 
 <div class="rounded-[4px] border border-border bg-surface p-5 sm:p-8">
   <div class="mb-6 flex flex-wrap items-center justify-between gap-2">
-    <div class="flex items-center gap-2 font-mono text-sm font-semibold text-foreground">
-      <IconGitHub class="size-4 shrink-0" />
-      <span>@justcarlson</span>
-    </div>
-    <p class="font-mono text-xs text-secondary">Contribution activity · last 12 months</p>
+    <a
+      href={`https://github.com/${USERNAME}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="inline-flex items-center gap-2 font-mono text-sm font-semibold text-foreground transition-colors hover:text-accent"
+    >
+      <IconGitHub class="size-4 fill-transparent stroke-current stroke-[1.75]" aria-hidden="true" />
+      <span>@{USERNAME}</span>
+    </a>
+    <span class="font-mono text-xs text-secondary">
+      {graph?.totalLabel ?? "Contribution activity · last 12 months"}
+    </span>
   </div>
 
   <div
@@ -18,79 +50,83 @@ import IconGitHub from "@/assets/icons/IconGitHub.svg";
     class="overflow-x-auto rounded-[3px] border border-border bg-elevated p-4 dark:bg-[#161616]"
     style="min-height: 120px;"
   >
-    <img
-      src="https://ghchart.rshah.org/DC143C/justcarlson"
-      alt="Justin Carlson's GitHub Contribution Graph"
-      class="block h-auto w-full min-w-[600px] dark:[filter:invert(0.9)_hue-rotate(180deg)_brightness(0.86)_contrast(1.15)]"
-    />
+    {
+      graph ? (
+        <svg
+          viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+          width={svgWidth}
+          height={svgHeight}
+          role="img"
+          aria-label={`Justin Carlson's GitHub contribution graph (${graph.totalLabel ?? "last 12 months"})`}
+          class="block h-auto w-full min-w-[680px]"
+        >
+          <g class="fill-secondary font-mono text-[10px]">
+            {graph.months.map((m) => (
+              <text x={LABEL_X + m.col * STEP} y={11}>
+                {m.label}
+              </text>
+            ))}
+            {DAY_LABELS.map((d) => (
+              <text x={0} y={TOP_Y + d.row * STEP + CELL - 3}>
+                {d.label}
+              </text>
+            ))}
+          </g>
+          <g>
+            {graph.days.map((day) => (
+              <rect
+                x={LABEL_X + day.col * STEP}
+                y={TOP_Y + day.row * STEP}
+                width={CELL}
+                height={CELL}
+                rx="2"
+                ry="2"
+                data-date={day.date}
+                data-level={day.level}
+                style={`fill: ${LEVEL_FILL[day.level]}`}
+              >
+                <title>{day.label}</title>
+              </rect>
+            ))}
+          </g>
+        </svg>
+      ) : (
+        <p class="p-4 text-center">
+          <a
+            href={`https://github.com/${USERNAME}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-mono text-sm text-accent underline underline-offset-4"
+          >
+            View my contributions on GitHub
+          </a>
+        </p>
+      )
+    }
   </div>
 
   <div class="mt-5 flex flex-wrap items-center justify-between gap-3 font-mono text-[11px] text-secondary">
-    <span>Rendered live from GitHub activity</span>
-    <div class="flex items-center gap-1.5">
+    <span>Synced from GitHub activity</span>
+    <div class="inline-flex items-center gap-1.5" aria-label="Contribution intensity legend">
       <span>Less</span>
-      <span class="inline-block size-[11px] bg-border" aria-hidden="true"></span>
-      <span class="inline-block size-[11px] bg-mark/30" aria-hidden="true"></span>
-      <span class="inline-block size-[11px] bg-mark/55" aria-hidden="true"></span>
-      <span class="inline-block size-[11px] bg-mark/80" aria-hidden="true"></span>
-      <span class="inline-block size-[11px] bg-mark" aria-hidden="true"></span>
+      <span class="size-[11px] rounded-[2px] bg-[var(--gh-0)]" aria-hidden="true"></span>
+      <span class="size-[11px] rounded-[2px] bg-[var(--gh-1)]" aria-hidden="true"></span>
+      <span class="size-[11px] rounded-[2px] bg-[var(--gh-2)]" aria-hidden="true"></span>
+      <span class="size-[11px] rounded-[2px] bg-[var(--gh-3)]" aria-hidden="true"></span>
+      <span class="size-[11px] rounded-[2px] bg-[var(--gh-4)]" aria-hidden="true"></span>
       <span>More</span>
     </div>
   </div>
 </div>
 
 <script>
-  function setupGitHubChartFallback() {
-    const container = document.getElementById("github-chart");
-    const img = container?.querySelector("img");
-    if (!img || !container) return;
-
-    // Check if image is successfully loaded
-    const isImageLoaded = () => img.complete && img.naturalHeight > 0;
-
-    // If image already loaded (cached), remove loading state and exit
-    if (isImageLoaded()) {
-      container.classList.remove("img-loading");
-      return;
+  function scrollChartToLatest() {
+    const chart = document.getElementById("github-chart");
+    if (chart && chart.scrollWidth > chart.clientWidth) {
+      chart.scrollLeft = chart.scrollWidth;
     }
-
-    const TIMEOUT_MS = 5000;
-    const POLL_INTERVAL_MS = 100;
-    let timeoutId: ReturnType<typeof setTimeout>;
-    let pollId: ReturnType<typeof setInterval>;
-
-    const cleanup = () => {
-      clearTimeout(timeoutId);
-      clearInterval(pollId);
-      img.onerror = null;
-      img.onload = null;
-    };
-
-    const handleSuccess = () => {
-      cleanup();
-      container.classList.remove("img-loading");
-    };
-
-    const showFallback = () => {
-      cleanup();
-      container.classList.remove("img-loading");
-      container.innerHTML = `<p class="p-4 text-center"><a href="https://github.com/justcarlson" class="font-mono text-sm text-accent underline underline-offset-4">View my contributions on GitHub</a></p>`;
-    };
-
-    img.onerror = showFallback;
-    img.onload = handleSuccess;
-
-    // Poll for image completion (handles Edge deferred load events)
-    pollId = setInterval(() => {
-      if (isImageLoaded()) {
-        handleSuccess();
-      }
-    }, POLL_INTERVAL_MS);
-
-    // Timeout for blocked/slow loads
-    timeoutId = setTimeout(showFallback, TIMEOUT_MS);
   }
 
-  setupGitHubChartFallback();
-  document.addEventListener("astro:page-load", setupGitHubChartFallback);
+  scrollChartToLatest();
+  document.addEventListener("astro:page-load", scrollChartToLatest);
 </script>
