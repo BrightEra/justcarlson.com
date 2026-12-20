@@ -1,14 +1,18 @@
 ---
 import { getCollection } from "astro:content";
+import IconSearch from "@/assets/icons/IconSearch.svg";
 import Card from "@/components/Card.astro";
 import Footer from "@/components/Footer.astro";
 import Header from "@/components/Header.astro";
-import { SITE } from "@/consts";
+import { SITE } from "@/config";
 import Layout from "@/layouts/Layout.astro";
 import getPostsByGroupCondition from "@/utils/getPostsByGroupCondition";
+import getUniqueTags from "@/utils/getUniqueTags";
 import { isVisibleInBuild } from "@/utils/postVisibility";
 
 const posts = await getCollection("blog", ({ data }) => isVisibleInBuild(data));
+
+const tags = getUniqueTags(posts);
 
 const months = [
   "January",
@@ -28,55 +32,162 @@ const months = [
 
 <Layout title={`Posts | ${SITE.title}`} description={`Archive of all blog posts by ${SITE.author}.`}>
   <Header />
-  <main id="main-content" class="mx-auto w-full max-w-3xl px-4 pb-4">
-    <h1 class="text-2xl font-semibold sm:text-3xl mt-8">All Posts</h1>
-    <p class="mt-2 mb-6 italic">Browse all blog posts by year and month</p>
-    {
-      Object.entries(
-        getPostsByGroupCondition(posts, (post) => {
-          const pubDate = post.data.pubDatetime || new Date();
-          return new Date(pubDate).getFullYear();
-        }),
-      )
-        .sort(([yearA], [yearB]) => Number(yearB) - Number(yearA))
-        .map(([year, yearGroup]) => (
-          <div class="mb-8">
-            <h2 class="text-2xl font-bold mb-6 border-b border-accent pb-2">
-              {year}
-              <sup class="text-sm ml-1">{yearGroup.length}</sup>
-            </h2>
-            {Object.entries(
-              getPostsByGroupCondition(yearGroup, (post) => {
-                const pubDate = post.data.pubDatetime || new Date();
-                return new Date(pubDate).getMonth() + 1;
-              }),
-            )
-              .sort(([monthA], [monthB]) => Number(monthB) - Number(monthA))
-              .map(([month, monthGroup]) => (
-                <div class="mt-8">
-                  <h3 class="text-xl font-bold mb-4">
-                    {months[Number(month) - 1]}
-                    <sup class="text-sm ml-1">{monthGroup.length}</sup>
-                  </h3>
-                  <ul>
-                    {monthGroup
-                      .sort((a, b) => {
-                        const aDate = a.data.pubDatetime || new Date();
-                        const bDate = b.data.pubDatetime || new Date();
-                        return (
-                          Math.floor(new Date(bDate).getTime() / 1000) -
-                          Math.floor(new Date(aDate).getTime() / 1000)
-                        );
-                      })
-                      .map((data) => (
-                        <Card {...data} />
-                      ))}
-                  </ul>
-                </div>
-              ))}
+  <main id="main-content" class="w-full">
+    <section class="cs-lattice border-b border-border">
+      <div class="cs-container pt-12 pb-10 sm:pt-24 sm:pb-12">
+        <div class="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+          <div>
+            <p class="cs-kicker">
+              <span class="cs-mark-square" aria-hidden="true"></span>
+              <span>ARCHIVE · /POSTS</span>
+            </p>
+            <div class="mt-4 flex items-center gap-4">
+              <h1 class="font-mono text-[36px] leading-[1.15] font-bold tracking-[-0.03em] text-foreground sm:text-[56px] sm:leading-[1.07]">
+                All Posts
+              </h1>
+              <span class="rounded-full border border-border bg-surface px-3.5 py-1.5 font-mono text-[15px] font-semibold text-foreground sm:text-[16px]">
+                {posts.length}
+              </span>
+            </div>
+            <p class="mt-4 max-w-[540px] font-sans text-[16px] leading-[1.6] text-secondary sm:text-[18px]">
+              Notes on AI tooling, Proxmox homelabs, and shipping real software in public.
+            </p>
           </div>
-        ))
-    }
+
+          <form
+            action="/search"
+            method="get"
+            role="search"
+            class="flex h-12 w-full items-center gap-3 rounded-[6px] border border-border bg-surface px-4 focus-within:border-accent lg:w-[360px]"
+          >
+            <IconSearch class="size-4 shrink-0 text-secondary" aria-hidden="true" />
+            <input
+              id="archive-search"
+              type="search"
+              name="q"
+              placeholder="Search posts"
+              aria-label="Search posts"
+              class="w-full bg-transparent font-sans text-[14px] text-foreground placeholder:text-secondary focus:outline-none"
+            />
+            <kbd class="hidden items-center justify-center rounded-[3px] border border-border bg-elevated px-1.5 py-0.5 font-mono text-[11px] text-secondary sm:inline-flex">
+              /
+            </kbd>
+          </form>
+        </div>
+
+        {
+          tags.length > 0 && (
+            <div class="mt-8 flex flex-wrap items-center gap-2.5">
+              <span class="mr-1 font-mono text-[11px] tracking-[0.14em] uppercase text-secondary">
+                TAGS
+              </span>
+              {tags.map(({ tag, tagName }) => (
+                <a href={`/tags/${tag}/`} class="cs-chip">
+                  #{tagName}
+                </a>
+              ))}
+            </div>
+          )
+        }
+      </div>
+    </section>
+
+    <section class="cs-container py-12 sm:py-16">
+      {
+        Object.entries(
+          getPostsByGroupCondition(posts, (post) => {
+            const pubDate = post.data.pubDatetime || new Date();
+            return new Date(pubDate).getFullYear();
+          }),
+        )
+          .sort(([yearA], [yearB]) => Number(yearB) - Number(yearA))
+          .map(([year, yearGroup]) => (
+            <div class="mb-16 last:mb-0">
+              <div class="mb-8 flex items-baseline justify-between border-b border-border pb-4">
+                <h2 class="inline-flex items-baseline gap-2.5 font-mono text-[32px] leading-none font-bold tracking-[-0.03em] text-foreground sm:text-[44px]">
+                  {year}
+                  <span class="inline-block size-[7px] bg-mark" aria-hidden="true" />
+                </h2>
+                <span class="font-mono text-[12px] tracking-[0.14em] uppercase text-secondary">
+                  {yearGroup.length} {yearGroup.length === 1 ? "POST" : "POSTS"}
+                </span>
+              </div>
+
+              <div class="space-y-10">
+                {Object.entries(
+                  getPostsByGroupCondition(yearGroup, (post) => {
+                    const pubDate = post.data.pubDatetime || new Date();
+                    return new Date(pubDate).getMonth() + 1;
+                  }),
+                )
+                  .sort(([monthA], [monthB]) => Number(monthB) - Number(monthA))
+                  .map(([month, monthGroup]) => (
+                    <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-[200px_1fr] lg:gap-8">
+                      <div>
+                        <h3 class="font-sans text-[19px] font-semibold text-foreground">
+                          {months[Number(month) - 1]}
+                        </h3>
+                        <p class="mt-1 font-mono text-[11px] tracking-[0.12em] uppercase text-secondary">
+                          {String(month).padStart(2, "0")} · {monthGroup.length}{" "}
+                          {monthGroup.length === 1 ? "POST" : "POSTS"}
+                        </p>
+                      </div>
+
+                      <ul class="space-y-5">
+                        {monthGroup
+                          .sort((a, b) => {
+                            const aDate = a.data.pubDatetime || new Date();
+                            const bDate = b.data.pubDatetime || new Date();
+                            return (
+                              Math.floor(new Date(bDate).getTime() / 1000) -
+                              Math.floor(new Date(aDate).getTime() / 1000)
+                            );
+                          })
+                          .map((data) => (
+                            <Card variant="h3" {...data} />
+                          ))}
+                      </ul>
+                    </div>
+                  ))}
+              </div>
+            </div>
+          ))
+      }
+
+      <div class="mt-16 flex items-center justify-center gap-4 font-mono text-[11px] tracking-[0.16em] uppercase text-secondary">
+        <span class="h-px w-10 bg-border"></span>
+        <span>END OF ARCHIVE</span>
+        <span class="h-px w-10 bg-border"></span>
+      </div>
+    </section>
   </main>
   <Footer />
 </Layout>
+
+<script is:inline data-astro-rerun>
+  (function () {
+    if (window.__csArchiveSearchBound) return;
+    window.__csArchiveSearchBound = true;
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+
+      const target = event.target;
+      const tagName = target && target.tagName;
+      if (
+        tagName === "INPUT" ||
+        tagName === "TEXTAREA" ||
+        tagName === "SELECT" ||
+        (target && target.isContentEditable)
+      ) {
+        return;
+      }
+
+      const input = document.getElementById("archive-search");
+      if (input) {
+        event.preventDefault();
+        input.focus();
+      }
+    });
+  })();
+</script>

@@ -1,25 +1,48 @@
 ---
+import IconGitHub from "@/assets/icons/IconGitHub.svg";
 // GitHub contribution chart with graceful fallback
 // Shows shimmer loading state, falls back to text link if blocked/timeout
 ---
 
-<div
-  id="github-chart"
-  class="bg-secondary p-0 rounded-lg img-loading"
-  style="min-height: 120px;"
->
-  <img
-    src="https://ghchart.rshah.org/justcarlson"
-    alt="Just Carlson's GitHub Contribution Graph"
-    class="w-full"
-    style="max-width: 100%; height: auto;"
-  />
+<div class="rounded-[4px] border border-border bg-surface p-5 sm:p-8">
+  <div class="mb-6 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2 font-mono text-sm font-semibold text-foreground">
+      <IconGitHub class="size-4 shrink-0" />
+      <span>@justcarlson</span>
+    </div>
+    <p class="font-mono text-xs text-secondary">Contribution activity · last 12 months</p>
+  </div>
+
+  <div
+    id="github-chart"
+    class="overflow-x-auto rounded-[3px] border border-border bg-elevated p-4 dark:bg-[#161616]"
+    style="min-height: 120px;"
+  >
+    <img
+      src="https://ghchart.rshah.org/DC143C/justcarlson"
+      alt="Justin Carlson's GitHub Contribution Graph"
+      class="block h-auto w-full min-w-[600px] dark:[filter:invert(0.9)_hue-rotate(180deg)_brightness(0.86)_contrast(1.15)]"
+    />
+  </div>
+
+  <div class="mt-5 flex flex-wrap items-center justify-between gap-3 font-mono text-[11px] text-secondary">
+    <span>Rendered live from GitHub activity</span>
+    <div class="flex items-center gap-1.5">
+      <span>Less</span>
+      <span class="inline-block size-[11px] bg-border" aria-hidden="true"></span>
+      <span class="inline-block size-[11px] bg-mark/30" aria-hidden="true"></span>
+      <span class="inline-block size-[11px] bg-mark/55" aria-hidden="true"></span>
+      <span class="inline-block size-[11px] bg-mark/80" aria-hidden="true"></span>
+      <span class="inline-block size-[11px] bg-mark" aria-hidden="true"></span>
+      <span>More</span>
+    </div>
+  </div>
 </div>
 
 <script>
   function setupGitHubChartFallback() {
-    const container = document.getElementById('github-chart');
-    const img = container?.querySelector('img');
+    const container = document.getElementById("github-chart");
+    const img = container?.querySelector("img");
     if (!img || !container) return;
 
     // Check if image is successfully loaded
@@ -27,7 +50,7 @@
 
     // If image already loaded (cached), remove loading state and exit
     if (isImageLoaded()) {
-      container.classList.remove('img-loading');
+      container.classList.remove("img-loading");
       return;
     }
 
@@ -45,13 +68,13 @@
 
     const handleSuccess = () => {
       cleanup();
-      container.classList.remove('img-loading');
+      container.classList.remove("img-loading");
     };
 
     const showFallback = () => {
       cleanup();
-      container.classList.remove('img-loading');
-      container.innerHTML = `<p class="p-4 text-center"><a href="https://github.com/justcarlson" class="text-accent underline">View my contributions on GitHub</a></p>`;
+      container.classList.remove("img-loading");
+      container.innerHTML = `<p class="p-4 text-center"><a href="https://github.com/justcarlson" class="font-mono text-sm text-accent underline underline-offset-4">View my contributions on GitHub</a></p>`;
     };
 
     img.onerror = showFallback;
@@ -69,5 +92,5 @@
   }
 
   setupGitHubChartFallback();
-  document.addEventListener('astro:page-load', setupGitHubChartFallback);
+  document.addEventListener("astro:page-load", setupGitHubChartFallback);
 </script>

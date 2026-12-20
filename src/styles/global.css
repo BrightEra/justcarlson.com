@@ -1,114 +1,166 @@
 @import "tailwindcss";
+@import "@fontsource/ibm-plex-mono/latin-400.css";
+@import "@fontsource/ibm-plex-mono/latin-500.css";
+@import "@fontsource/ibm-plex-mono/latin-600.css";
+@import "@fontsource/ibm-plex-mono/latin-700.css";
 @import "./typography.css";
+
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")
+    format("woff2-variations");
+}
 
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
-/* Font definitions */
-@font-face {
-  font-family: "Atkinson";
-  src: url("/fonts/atkinson-regular.woff") format("woff");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Atkinson";
-  src: url("/fonts/atkinson-bold.woff") format("woff");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-
 :root,
 html[data-theme="light"] {
-  --background: #f4f3ef;  /* Editorial Paper warm ground */
-  --foreground: #161616;  /* Charcoal Ink */
-  --accent: #dc143c;      /* Crimson Signal */
+  --background: #f4f3ef; /* Editorial Paper warm ground */
+  --surface: #eae8e1; /* Recessed cards & code surface */
+  --elevated: #faf9f6; /* Elevated thumbnails & code header */
+  --border: #d5d2c9; /* Crisp 1px hairlines */
+  --foreground: #161616; /* Charcoal Ink */
+  --foreground-secondary: #55554f; /* Secondary Ink (6.8:1 AA+) */
+  --accent: #c41034; /* Deep Crimson Signal (5.15:1 AA on #F4F3EF) */
+  --mark: #dc143c; /* Pure Crimson Signal (dots, squares, rules, period) */
   --muted: #e6e4dc;
-  --border: #d5d2c9;
+  --dot-color: rgba(22, 22, 22, 0.1);
 }
 
 html[data-theme="dark"] {
-  --background: #161616;  /* Charcoal Signal ground */
-  --foreground: #f2f2f0;  /* Primary Off-White Ink */
-  /* Lighter Crimson Signal for AA normal-text contrast on #161616 */
-  --accent: #f24462;
+  --background: #161616; /* Charcoal Signal ground */
+  --surface: #111111; /* Recessed cards & code surface */
+  --elevated: #1e1e1d; /* Elevated thumbnails & code header */
+  --border: #2a2a2a; /* Crisp 1px hairlines */
+  --foreground: #f2f2f0; /* Primary Off-White Ink */
+  --foreground-secondary: #a8a8a4; /* Secondary Off-White Ink (7.5:1 AAA) */
+  --accent: #f24462; /* Bright Crimson Signal (5.2:1 AA on #161616) */
+  --mark: #dc143c; /* Pure Crimson Signal (dots, squares, rules, period) */
   --muted: #1e1e1d;
-  --border: #2a2a2a;
+  --dot-color: rgba(242, 242, 240, 0.07);
 }
 
 @theme {
   --color-*: initial;
   --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-accent: var(--accent);
-  --color-muted: var(--muted);
+  --color-surface: var(--surface);
+  --color-elevated: var(--elevated);
   --color-border: var(--border);
+  --color-foreground: var(--foreground);
+  --color-secondary: var(--foreground-secondary);
+  --color-accent: var(--accent);
+  --color-mark: var(--mark);
+  --color-muted: var(--muted);
+
+  --font-sans: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 @layer base {
   * {
     @apply border-border outline-accent/75;
     scrollbar-width: auto;
-    scrollbar-color: var(--color-muted) transparent;
+    scrollbar-color: var(--color-border) transparent;
   }
-  
-  /* View Transitions API for smooth theme switching (Safari 18+, Chrome 111+) */
-  :root {
-    view-transition-name: root;
-  }
-  
-  /* Apply to html element as well for better compatibility */
+
+  :root,
   html {
     view-transition-name: root;
   }
-  
-  /* Ensure smooth transition between light and dark themes */
+
   ::view-transition-old(root),
   ::view-transition-new(root) {
-    animation-duration: 0.25s;
+    animation-duration: 0.22s;
   }
-  
-  /* Customize the transition style */
+
   ::view-transition-old(root) {
-    animation: fade-out 0.25s ease-out;
+    animation: fade-out 0.22s ease-out;
   }
-  
+
   ::view-transition-new(root) {
-    animation: fade-in 0.25s ease-out;
+    animation: fade-in 0.22s ease-out;
   }
-  
+
   @keyframes fade-out {
-    from { opacity: 1; }
-    to { opacity: 0; }
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
   }
-  
+
   @keyframes fade-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
   }
-  
+
   html {
     @apply overflow-y-scroll scroll-smooth;
   }
+
   body {
-    @apply flex min-h-svh flex-col bg-background font-mono text-foreground selection:bg-accent/75 selection:text-background;
+    @apply flex min-h-svh flex-col bg-background font-sans text-foreground antialiased selection:bg-mark selection:text-[#f2f2f0];
   }
+
   a,
   button {
-    @apply outline-offset-1 outline-accent focus-visible:no-underline focus-visible:outline-2 focus-visible:outline-dashed;
+    @apply outline-offset-2 outline-accent focus-visible:no-underline focus-visible:outline-2;
   }
+
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
-  section,
-  footer {
-    @apply mx-auto max-w-3xl px-4;
-  }
 }
 
-.active-nav {
-  @apply underline decoration-wavy decoration-2 underline-offset-4;
+/* Charcoal Signal design primitives */
+@layer components {
+  .cs-container {
+    @apply mx-auto w-full max-w-[1120px] px-5 sm:px-8 lg:px-10;
+  }
+
+  .cs-lattice {
+    background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  .cs-kicker {
+    @apply inline-flex items-center gap-2.5 font-mono text-[12px] leading-4 font-medium tracking-[0.16em] uppercase text-secondary;
+  }
+
+  .cs-mark-square {
+    @apply inline-block size-[7px] shrink-0 bg-mark;
+  }
+
+  .cs-corner-bracket {
+    @apply pointer-events-none absolute -top-px -right-px h-7 w-7 border-t-2 border-r-2 border-mark;
+  }
+
+  .cs-chip {
+    @apply inline-flex items-center rounded-[3px] border border-border bg-surface px-2.5 py-1 font-mono text-[12px] leading-none text-secondary transition-colors hover:border-accent hover:text-accent;
+  }
+
+  .cs-icon-btn {
+    @apply inline-flex items-center justify-center rounded-[6px] border border-border bg-surface text-secondary transition-colors hover:border-foreground/40 hover:text-foreground;
+  }
+
+  .cs-wordmark {
+    @apply font-mono font-bold tracking-[-0.03em] text-foreground;
+  }
+
+  .cs-section-rule {
+    @apply flex items-center justify-between gap-4 border-b border-border pb-4;
+  }
+
+  .active-nav {
+    @apply text-foreground;
+  }
 }

@@ -3,37 +3,49 @@ import type { CollectionEntry } from "astro:content";
 import type { Page } from "astro";
 import IconArrowLeft from "@/assets/icons/IconArrowLeft.svg";
 import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
-import LinkButton from "./LinkButton.astro";
 
 export interface Props {
   page: Page<CollectionEntry<"blog">>;
 }
 
 const { page } = Astro.props;
+
+const buttonClass =
+  "inline-flex h-9 select-none items-center gap-1.5 rounded-[4px] border border-border bg-surface px-3.5 font-mono text-[12px] font-medium text-secondary transition-colors hover:border-foreground/40 hover:text-foreground";
+const disabledClass =
+  "inline-flex h-9 select-none items-center gap-1.5 rounded-[4px] border border-border bg-surface px-3.5 font-mono text-[12px] font-medium text-secondary opacity-40";
 ---
 
 {
   page.lastPage > 1 && (
-    <nav class="mt-auto mb-8 flex justify-center" aria-label="Pagination">
-      <LinkButton
-        disabled={!page.url.prev}
-        href={page.url.prev as string}
-        class:list={["mr-4 select-none", { "opacity-50": !page.url.prev }]}
-        ariaLabel="Previous"
-      >
-        <IconArrowLeft class="inline-block" />
-        Prev
-      </LinkButton>
-      {page.currentPage} / {page.lastPage}
-      <LinkButton
-        disabled={!page.url.next}
-        href={page.url.next as string}
-        class:list={["ml-4 select-none", { "opacity-50": !page.url.next }]}
-        ariaLabel="Next"
-      >
-        Next
-        <IconArrowRight class="inline-block" />
-      </LinkButton>
+    <nav class="mt-8 mb-8 flex items-center justify-center gap-3" aria-label="Pagination">
+      {page.url.prev ? (
+        <a href={page.url.prev} class={buttonClass} aria-label="Previous">
+          <IconArrowLeft class="inline-block size-3.5" />
+          Prev
+        </a>
+      ) : (
+        <span class={disabledClass} aria-disabled="true">
+          <IconArrowLeft class="inline-block size-3.5" />
+          Prev
+        </span>
+      )}
+
+      <span class="px-2 font-mono text-[12px] tracking-[0.12em] text-secondary">
+        {String(page.currentPage).padStart(2, "0")} / {String(page.lastPage).padStart(2, "0")}
+      </span>
+
+      {page.url.next ? (
+        <a href={page.url.next} class={buttonClass} aria-label="Next">
+          Next
+          <IconArrowRight class="inline-block size-3.5" />
+        </a>
+      ) : (
+        <span class={disabledClass} aria-disabled="true">
+          Next
+          <IconArrowRight class="inline-block size-3.5" />
+        </span>
+      )}
     </nav>
   )
 }

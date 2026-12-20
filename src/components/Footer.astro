@@ -1,5 +1,4 @@
 ---
-import Hr from "./Hr.astro";
 import Socials from "./Socials.astro";
 
 export interface Props {
@@ -7,20 +6,45 @@ export interface Props {
 }
 
 const { noMarginTop = false } = Astro.props;
+const currentYear = new Date().getFullYear();
 ---
 
-<footer class:list={["w-full", { "mt-auto": !noMarginTop }]}>
-  <Hr noPadding />
-  <div
-    class="flex flex-col items-center justify-between py-6 sm:flex-row-reverse sm:py-4"
-  >
-    <Socials centered />
-    <div class="my-2 flex flex-col items-center gap-2 whitespace-nowrap sm:flex-row sm:gap-3">
-      <a href="/terms" class="hover:text-accent">Terms</a>
-      <a href="/privacy" class="hover:text-accent">Privacy</a>
-      <a href="https://github.com/justcarlson/justcarlson.com" target="_blank" rel="noopener noreferrer" class="hover:text-accent">
-        Steal this post ➜ CC BY 4.0 · Code MIT
-      </a>
+<footer class:list={["w-full border-t border-border bg-background", { "mt-auto": !noMarginTop }]}>
+  <div class="cs-container pt-10 pb-12 sm:pt-14 sm:pb-12">
+    <div class="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
+      <div>
+        <a
+          href="/"
+          class="cs-wordmark inline-flex items-baseline text-[17px] leading-none transition-opacity hover:opacity-85 sm:text-[18px]"
+        >
+          justcarlsondev<span class="text-mark">.</span>
+        </a>
+        <p class="mt-2 font-mono text-[12px] text-secondary">
+          Justin Carlson / AI · Homelab · Systems
+        </p>
+      </div>
+
+      <Socials includeRss size="sm" />
+    </div>
+
+    <div
+      class="mt-8 flex flex-col justify-between gap-3 border-t border-border pt-6 font-mono text-[12px] text-secondary sm:mt-10 sm:flex-row sm:items-center"
+    >
+      <p>© {currentYear} Justin Carlson</p>
+      <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        <a href="/terms" class="transition-colors hover:text-accent">Terms</a>
+        <span aria-hidden="true">·</span>
+        <a href="/privacy" class="transition-colors hover:text-accent">Privacy</a>
+        <span aria-hidden="true">·</span>
+        <a
+          href="https://github.com/justcarlson/justcarlson.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="transition-colors hover:text-accent"
+        >
+          CC BY 4.0 · Code MIT
+        </a>
+      </div>
     </div>
   </div>
 </footer>
