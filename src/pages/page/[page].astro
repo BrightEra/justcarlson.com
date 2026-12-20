@@ -1,12 +1,14 @@
-	---
-	import { getCollection } from "astro:content";
-	import type { GetStaticPathsOptions } from "astro";
-	import FormattedDate from "../../components/FormattedDate.astro";
-	import { SITE } from "../../consts";
-	import Layout from "../../layouts/Layout.astro";
+---
+import { getCollection } from "astro:content";
+import type { GetStaticPathsOptions } from "astro";
+import Footer from "@/components/Footer.astro";
+import FormattedDate from "@/components/FormattedDate.astro";
+import Header from "@/components/Header.astro";
+import { SITE } from "@/consts";
+import Layout from "@/layouts/Layout.astro";
 
-	export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
-	  const allPosts = await getCollection("blog");
+export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
+  const allPosts = await getCollection("blog");
 
   // Deduplicate posts by id if there are any duplicates
   const idMap = new Map();
@@ -20,12 +22,12 @@
     }
   });
 
-	  // Convert back to array and sort
-	  const sortedPosts = Array.from(idMap.values()).sort((a, b) => {
-	    const dateA = a.data.pubDatetime.valueOf();
-	    const dateB = b.data.pubDatetime.valueOf();
-	    return dateB - dateA;
-	  });
+  // Convert back to array and sort
+  const sortedPosts = Array.from(idMap.values()).sort((a, b) => {
+    const dateA = a.data.pubDatetime.valueOf();
+    const dateB = b.data.pubDatetime.valueOf();
+    return dateB - dateA;
+  });
 
   return paginate(sortedPosts, { pageSize: 10 });
 }
@@ -35,77 +37,94 @@ const { data: posts, currentPage, lastPage } = page;
 ---
 
 <Layout title={`Page ${currentPage} | ${SITE.title}`} description={SITE.desc}>
-  <section class="py-8">
-    <h1 class="text-4xl font-bold tracking-tight mb-10">Latest Posts</h1>
+  <Header />
+  <main id="main-content" class="w-full">
+    <section class="cs-lattice border-b border-border">
+      <div class="cs-container pt-12 pb-10 sm:pt-20 sm:pb-12">
+        <p class="cs-kicker">
+          <span class="cs-mark-square" aria-hidden="true"></span>
+          <span>ARCHIVE · PAGE {String(currentPage).padStart(2, "0")}</span>
+        </p>
+        <h1 class="mt-4 font-mono text-[36px] leading-[1.15] font-bold tracking-[-0.03em] text-foreground sm:text-[48px] sm:leading-[1.1]">
+          Latest Posts
+        </h1>
+      </div>
+    </section>
 
-    <div class="space-y-12">
-      {
-        posts.map((post) => (
-          <article class="border-b border-border pb-8 last:border-0">
-            <h2 class="text-2xl font-semibold leading-tight mb-2">
-              <a href={`/posts/${post.id}/`} class="hover:text-primary">
-                {post.data.title}
-              </a>
-            </h2>
+    <div class="cs-container py-12 sm:py-16">
+      <div class="space-y-5">
+        {
+          posts.map((post) => (
+            <article class="rounded-[4px] border border-border bg-surface p-5 transition-colors hover:border-foreground/30 sm:p-6">
+              <div class="mb-2 flex flex-wrap items-center gap-2 font-mono text-[12px] tracking-[0.08em] uppercase text-secondary">
+                <FormattedDate date={post.data.pubDatetime} />
+              </div>
+              <h2 class="font-sans text-[21px] leading-[1.3] font-bold tracking-[-0.02em] sm:text-[24px] sm:leading-[1.29]">
+                <a href={`/posts/${post.id}/`} class="text-foreground transition-colors hover:text-accent">
+                  {post.data.title}
+                </a>
+              </h2>
 
-	            <div class="flex items-center text-sm text-muted-foreground mb-4">
-	              <FormattedDate date={post.data.pubDatetime} />
-	            </div>
+              {post.data.description && (
+                <p class="mt-2 font-sans text-[15px] leading-[1.6] text-secondary sm:text-[16px] sm:leading-[1.62]">
+                  {post.data.description}
+                </p>
+              )}
 
-            {post.data.description && (
-              <p class="text-muted-foreground mb-4">{post.data.description}</p>
-            )}
+              <div class="mt-4">
+                <a
+                  href={`/posts/${post.id}/`}
+                  class="inline-flex items-center gap-1.5 font-mono text-[12px] font-medium text-accent transition-opacity hover:opacity-80"
+                >
+                  Read more →
+                </a>
+              </div>
+            </article>
+          ))
+        }
+      </div>
 
-            <div>
-              <a
-                href={`/posts/${post.id}/`}
-                class="text-primary font-medium hover:underline"
-              >
-                Read more →
-              </a>
-            </div>
-          </article>
-        ))
-      }
+      <div class="mt-10 flex flex-wrap items-center justify-center gap-2">
+        {
+          currentPage > 1 && (
+            <a
+              href={currentPage - 1 === 1 ? "/" : `/page/${currentPage - 1}`}
+              class="inline-flex h-9 items-center rounded-[4px] border border-border bg-surface px-3.5 font-mono text-[12px] font-medium text-secondary transition-colors hover:border-foreground/40 hover:text-foreground"
+            >
+              ← Previous
+            </a>
+          )
+        }
+
+        {
+          Array.from({ length: lastPage }).map((_, i) => (
+            <a
+              href={i === 0 ? "/" : `/page/${i + 1}`}
+              aria-current={currentPage === i + 1 ? "page" : undefined}
+              class:list={[
+                "inline-flex h-9 w-9 items-center justify-center rounded-[4px] border font-mono text-[12px] font-medium transition-colors",
+                currentPage === i + 1
+                  ? "border-foreground bg-foreground text-background"
+                  : "border-border bg-surface text-secondary hover:border-foreground/40 hover:text-foreground",
+              ]}
+            >
+              {i + 1}
+            </a>
+          ))
+        }
+
+        {
+          currentPage < lastPage && (
+            <a
+              href={`/page/${currentPage + 1}`}
+              class="inline-flex h-9 items-center rounded-[4px] border border-border bg-surface px-3.5 font-mono text-[12px] font-medium text-secondary transition-colors hover:border-foreground/40 hover:text-foreground"
+            >
+              Next →
+            </a>
+          )
+        }
+      </div>
     </div>
-
-    <div class="flex justify-center mt-10 gap-2">
-      {
-        currentPage > 1 && (
-          <a
-            href={currentPage - 1 === 1 ? "/" : `/page/${currentPage - 1}`}
-            class="px-4 py-2 bg-secondary rounded-md hover:bg-accent"
-          >
-            ← Previous
-          </a>
-        )
-      }
-
-      {
-        Array.from({ length: lastPage }).map((_, i) => (
-          <a
-            href={i === 0 ? "/" : `/page/${i + 1}`}
-            class={`px-4 py-2 rounded-md ${
-              currentPage === i + 1
-                ? "bg-primary text-primary-foreground"
-                : "bg-secondary hover:bg-accent"
-            }`}
-          >
-            {i + 1}
-          </a>
-        ))
-      }
-
-      {
-        currentPage < lastPage && (
-          <a
-            href={`/page/${currentPage + 1}`}
-            class="px-4 py-2 bg-secondary rounded-md hover:bg-accent"
-          >
-            Next →
-          </a>
-        )
-      }
-    </div>
-  </section>
+  </main>
+  <Footer />
 </Layout>

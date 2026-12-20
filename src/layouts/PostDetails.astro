@@ -1,7 +1,5 @@
 ---
 import { type CollectionEntry, render } from "astro:content";
-import IconChevronLeft from "@/assets/icons/IconChevronLeft.svg";
-import IconChevronRight from "@/assets/icons/IconChevronRight.svg";
 import BackButton from "@/components/BackButton.astro";
 import Datetime from "@/components/Datetime.astro";
 import EditPost from "@/components/EditPost.astro";
@@ -87,16 +85,19 @@ const allPosts = posts.map(({ data: { title }, id }) => ({
 
 const currentPostIndex = allPosts.findIndex((a) => a.slug === post.id);
 
-const prevPost = currentPostIndex !== 0 ? allPosts[currentPostIndex - 1] : null;
-const nextPost = currentPostIndex !== allPosts.length ? allPosts[currentPostIndex + 1] : null;
+const prevPost = currentPostIndex > 0 ? allPosts[currentPostIndex - 1] : null;
+const nextPost =
+  currentPostIndex >= 0 && currentPostIndex < allPosts.length - 1
+    ? allPosts[currentPostIndex + 1]
+    : null;
 
 // Calculate word count for structured data
 const wordCount = (post.body ?? "").split(/\s+/).length;
 ---
 
 <Layout {...layoutProps}>
-  <StructuredData 
-    type="BlogPosting" 
+  <StructuredData
+    type="BlogPosting"
     data={{
       title,
       description,
@@ -107,140 +108,192 @@ const wordCount = (post.body ?? "").split(/\s+/).length;
       ogImage,
       tags,
       wordCount,
-      readingTime
-    }} 
+      readingTime,
+    }}
   />
   <Header />
   <BackButton />
-  <main
-    id="main-content"
-    class:list={[
-      "mx-auto w-full max-w-3xl px-4 pb-12",
-      { "mt-8": !SITE.showBackButton },
-    ]}
-    data-pagefind-body
-  >
-    {
-      post.data.draft && (
-        <div
-          class="mb-6 rounded-md border border-amber-500/50 bg-amber-100 px-4 py-3 font-semibold text-amber-950 dark:bg-amber-950 dark:text-amber-100"
-          role="status"
-        >
-          Draft preview. This post is not published.
-        </div>
-      )
-    }
-    <h1
-      transition:name={slugifyStr(title)}
-      class="inline-block text-2xl font-bold text-accent sm:text-3xl"
-    >
-      {title}
-    </h1>
-    <div class="flex items-center justify-between gap-4 mt-2 mb-6">
-      <div class="flex items-center gap-3">
-        <Datetime {pubDatetime} {modDatetime} {timezone} size="lg" />
+  <main id="main-content" class="w-full pb-12" data-pagefind-body>
+    <header class="mx-auto max-w-[880px] px-5 pt-10 pb-8 sm:px-8 sm:pt-20 sm:pb-12">
+      {
+        post.data.draft && (
+          <div
+            class="mb-6 rounded-[4px] border border-amber-500/60 bg-surface px-4 py-3 font-mono text-[12px] tracking-[0.08em] uppercase text-foreground"
+            role="status"
+          >
+            <span class="mr-2 inline-block size-[7px] bg-amber-500 align-middle" aria-hidden="true" />
+            Draft preview. This post is not published.
+          </div>
+        )
+      }
+
+      <div class="flex flex-wrap items-center gap-2 font-mono text-[12px] tracking-[0.12em] uppercase">
+        <span class="cs-mark-square" aria-hidden="true"></span>
+        <a href="/posts" class="font-semibold text-accent hover:opacity-80">← POSTS</a>
+        <span class="text-secondary">/</span>
+        <Datetime {pubDatetime} {modDatetime} {timezone} uppercase />
+        <span class="text-secondary">·</span>
+        <span class="text-secondary">{readingTime}</span>
+      </div>
+
+      <h1
+        transition:name={slugifyStr(title)}
+        class="mt-5 font-mono text-[30px] leading-[1.22] font-bold tracking-[-0.03em] text-foreground sm:text-[48px] sm:leading-[1.18]"
+      >
+        {title}
+      </h1>
+
+      <p class="mt-5 font-sans text-[18px] leading-[1.6] text-secondary sm:text-[20px] sm:leading-[1.6]">
+        {description}
+      </p>
+
+      <div class="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-5">
         {
-          readingTime && (
-            <>
-              <span class="text-foreground/30">•</span>
-              <span class="text-sm text-foreground/60">{readingTime}</span>
-            </>
+          tags.length > 0 ? (
+            <ul class="flex flex-wrap gap-2">
+              {tags.map((tag) => (
+                <Tag tag={slugifyStr(tag)} tagName={tag} />
+              ))}
+            </ul>
+          ) : (
+            <span />
           )
         }
+        <EditPost class="ml-auto" {hideEditPost} {post} />
       </div>
-      <EditPost class="max-sm:hidden" {hideEditPost} {post} />
-    </div>
-    <article id="article" class="mx-auto prose mt-6 max-w-3xl">
+    </header>
+
+    <article id="article">
       {
         heroImage && (
-          <figure class="mb-8">
-            <img
-              src={vercelImage(heroImage, 1080)}
-              srcset={vercelSrcset(heroImage, [640, 1080, 2048])}
-              sizes="(min-width: 48rem) 48rem, 100vw"
-              onerror={originalImageFallback(heroImage)}
-              alt={heroImageAlt || title}
-              width="1280"
-              height="720"
-              class="aspect-video w-full rounded-md object-cover"
-              loading="eager"
-              fetchpriority="high"
-              decoding="async"
-            />
+          <figure class="mx-auto mb-12 max-w-[880px] px-5 sm:px-8">
+            <div class="overflow-hidden rounded-[4px] border border-border bg-elevated">
+              <img
+                src={vercelImage(heroImage, 1080)}
+                srcset={vercelSrcset(heroImage, [640, 1080, 2048])}
+                sizes="(min-width: 55rem) 880px, 100vw"
+                onerror={originalImageFallback(heroImage)}
+                alt={heroImageAlt || title}
+                width="1280"
+                height="720"
+                class="block aspect-video w-full object-cover"
+                loading="eager"
+                fetchpriority="high"
+                decoding="async"
+              />
+            </div>
             {heroImageCaption && (
-              <figcaption class="mt-2 text-center text-sm">
-                {heroImageCaption}
+              <figcaption class="mt-3 flex flex-wrap items-baseline gap-2.5 font-mono text-[12px] text-secondary sm:text-[13px]">
+                <span class="font-semibold text-accent">FIG. 01</span>
+                <span>{heroImageCaption}</span>
               </figcaption>
             )}
           </figure>
         )
       }
-      <Content />
+      <div class="prose mx-auto max-w-[680px] px-5 sm:px-0">
+        <Content />
+      </div>
     </article>
 
     <NewsletterForm />
 
-    <hr class="my-8 border-dashed" />
+    <div class="mx-auto max-w-[680px] px-5 pt-14 pb-20 sm:px-0 sm:pt-16 sm:pb-28">
+      {
+        tags.length > 0 && (
+          <div class="flex flex-wrap items-center gap-3 border-t border-border py-6">
+            <span class="font-mono text-[11px] tracking-[0.14em] uppercase text-secondary">
+              TAGGED
+            </span>
+            <ul class="flex flex-wrap gap-2">
+              {tags.map((tag) => (
+                <Tag tag={slugifyStr(tag)} tagName={tag} />
+              ))}
+            </ul>
+          </div>
+        )
+      }
 
-    <EditPost class="sm:hidden" {hideEditPost} {post} />
+      <div class="flex flex-wrap items-center justify-between gap-4 border-y border-border py-5">
+        <ShareLinks />
+        <button
+          id="back-to-top"
+          type="button"
+          class="inline-flex items-center gap-2 rounded-[4px] border border-border bg-surface px-3.5 py-2 font-mono text-[12px] font-medium text-secondary transition-colors hover:border-foreground/40 hover:text-foreground"
+        >
+          Back to top ↑
+        </button>
+      </div>
 
-    <ul class="mt-4 mb-8 sm:my-8">
-      {tags.map((tag) => <Tag tag={slugifyStr(tag)} tagName={tag} />)}
-    </ul>
-
-    <div
-      class="flex flex-col items-center justify-between gap-6 sm:flex-row sm:items-end sm:gap-4"
-    >
-      <ShareLinks />
-
-      <button
-        id="back-to-top"
-        class="focus-outline py-1 whitespace-nowrap hover:opacity-75"
+      <div
+        data-pagefind-ignore
+        class="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2"
+        data-prev-url={prevPost ? `/posts/${prevPost.slug}` : ""}
+        data-next-url={nextPost ? `/posts/${nextPost.slug}` : ""}
       >
-        <IconChevronLeft class="inline-block rotate-90" />
-        <span>Back to Top</span>
-      </button>
-    </div>
-
-    <hr class="my-6 border-dashed" />
-
-    <!-- Previous/Next Post Buttons -->
-    <div 
-      data-pagefind-ignore 
-      class="flex flex-col sm:flex-row justify-between gap-6"
-      data-prev-url={prevPost ? `/posts/${prevPost.slug}` : ''}
-      data-next-url={nextPost ? `/posts/${nextPost.slug}` : ''}
-    >
-      {
-        prevPost && (
-          <a
-            href={`/posts/${prevPost.slug}`}
-            class="flex gap-2 hover:opacity-75 items-start"
-            id="prev-post-link"
-          >
-            <IconChevronLeft class="inline-block flex-shrink-0 mt-0.5" />
-            <div class="min-w-0">
-              <span class="block text-sm text-foreground/70">Previous Post</span>
-              <div class="text-accent/85">{prevPost.title}</div>
-            </div>
-          </a>
-        )
-      }
-      {
-        nextPost && (
-          <a
-            href={`/posts/${nextPost.slug}`}
-            class="flex gap-2 hover:opacity-75 items-start justify-end text-right ml-auto"
-            id="next-post-link"
-          >
-            <div class="min-w-0">
-              <span class="block text-sm text-foreground/70">Next Post</span>
-              <div class="text-accent/85">{nextPost.title}</div>
-            </div>
-            <IconChevronRight class="inline-block flex-shrink-0 mt-0.5" />
-          </a>
-        )
-      }
+        {
+          prevPost ? (
+            <a
+              href={`/posts/${prevPost.slug}`}
+              id="prev-post-link"
+              class="group flex flex-col gap-2 rounded-[4px] border border-border bg-surface p-5 transition-colors hover:border-foreground/30"
+            >
+              <span class="font-mono text-[11px] tracking-[0.14em] uppercase text-secondary transition-colors group-hover:text-accent">
+                ← PREVIOUS
+              </span>
+              <span class="font-sans text-[20px] leading-[1.3] font-bold tracking-[-0.02em] text-foreground transition-colors group-hover:text-accent">
+                {prevPost.title}
+              </span>
+            </a>
+          ) : (
+            <a
+              href="/posts"
+              class="group flex flex-col gap-2 rounded-[4px] border border-border bg-surface p-5 transition-colors hover:border-foreground/30"
+            >
+              <span class="font-mono text-[11px] tracking-[0.14em] uppercase text-secondary transition-colors group-hover:text-accent">
+                ← ARCHIVE
+              </span>
+              <span class="font-sans text-[20px] leading-[1.3] font-bold tracking-[-0.02em] text-foreground transition-colors group-hover:text-accent">
+                Back to all posts
+              </span>
+              <span class="font-mono text-[11px] tracking-[0.12em] uppercase text-secondary">
+                /POSTS
+              </span>
+            </a>
+          )
+        }
+        {
+          nextPost ? (
+            <a
+              href={`/posts/${nextPost.slug}`}
+              id="next-post-link"
+              class="group flex flex-col gap-2 rounded-[4px] border border-border bg-surface p-5 transition-colors hover:border-foreground/30 sm:items-end sm:text-right"
+            >
+              <span class="font-mono text-[11px] tracking-[0.14em] uppercase text-secondary transition-colors group-hover:text-accent">
+                NEXT →
+              </span>
+              <span class="font-sans text-[20px] leading-[1.3] font-bold tracking-[-0.02em] text-foreground transition-colors group-hover:text-accent">
+                {nextPost.title}
+              </span>
+            </a>
+          ) : (
+            <a
+              href="/posts"
+              class="group flex flex-col gap-2 rounded-[4px] border border-border bg-surface p-5 transition-colors hover:border-foreground/30 sm:items-end sm:text-right"
+            >
+              <span class="font-mono text-[11px] tracking-[0.14em] uppercase text-secondary transition-colors group-hover:text-accent">
+                NEXT →
+              </span>
+              <span class="font-sans text-[20px] leading-[1.3] font-bold tracking-[-0.02em] text-foreground transition-colors group-hover:text-accent">
+                Back to all posts
+              </span>
+              <span class="font-mono text-[11px] tracking-[0.12em] uppercase text-secondary">
+                /POSTS
+              </span>
+            </a>
+          )
+        }
+      </div>
     </div>
   </main>
   <Footer />
@@ -250,14 +303,15 @@ const wordCount = (post.body ?? "").split(/\s+/).length;
   /** Create a progress indicator
    *  at the top */
   function createProgressBar() {
+    if (document.getElementById("myBar")) return;
+
     // Create the main container div
     const progressContainer = document.createElement("div");
-    progressContainer.className =
-      "progress-container fixed top-0 z-10 h-1 w-full bg-background";
+    progressContainer.className = "fixed top-0 left-0 z-50 h-[2px] w-full bg-transparent";
 
     // Create the progress bar div
     const progressBar = document.createElement("div");
-    progressBar.className = "progress-bar h-1 w-0 bg-accent";
+    progressBar.className = "progress-bar h-[2px] w-0 bg-mark";
     progressBar.id = "myBar";
 
     // Append the progress bar to the progress container
@@ -271,34 +325,30 @@ const wordCount = (post.body ?? "").split(/\s+/).length;
   /** Update the progress bar
    *  when user scrolls */
   function updateScrollProgress() {
-    document.addEventListener("scroll", () => {
-      const winScroll =
-        document.body.scrollTop || document.documentElement.scrollTop;
-      const height =
-        document.documentElement.scrollHeight -
-        document.documentElement.clientHeight;
-      const scrolled = (winScroll / height) * 100;
-      if (document) {
+    if (!window.__csPostScrollBound) {
+      window.__csPostScrollBound = true;
+      document.addEventListener("scroll", () => {
+        const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+        const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        const scrolled = height > 0 ? (winScroll / height) * 100 : 0;
         const myBar = document.getElementById("myBar");
         if (myBar) {
           myBar.style.width = scrolled + "%";
         }
-      }
-    });
+      });
+    }
   }
   updateScrollProgress();
 
   /** Attaches links to headings in the document,
    *  allowing sharing of sections easily */
   function addHeadingLinks() {
-    const headings = Array.from(
-      document.querySelectorAll("h2, h3, h4, h5, h6"),
-    );
+    const headings = Array.from(document.querySelectorAll("h2, h3, h4, h5, h6"));
     for (const heading of headings) {
+      if (!heading.id || heading.querySelector(".heading-link")) continue;
       heading.classList.add("group");
       const link = document.createElement("a");
-      link.className =
-        "heading-link ml-2 opacity-0 group-hover:opacity-100 focus:opacity-100";
+      link.className = "heading-link ml-2 opacity-0 group-hover:opacity-100 focus:opacity-100";
       link.href = "#" + heading.id;
 
       const span = document.createElement("span");
@@ -317,37 +367,56 @@ const wordCount = (post.body ?? "").split(/\s+/).length;
     const codeBlocks = Array.from(document.querySelectorAll("pre"));
 
     for (const codeBlock of codeBlocks) {
+      if (codeBlock.closest(".cs-codeblock")) continue;
+
+      const code = codeBlock.querySelector("code");
+      const classLanguage = Array.from(code?.classList ?? [])
+        .map((className) => className.match(/^language-(.+)$/)?.[1])
+        .find(Boolean);
+      const detectedLanguage =
+        codeBlock.dataset.language ||
+        codeBlock.getAttribute("data-language") ||
+        classLanguage ||
+        "text";
+      const language = detectedLanguage.toUpperCase();
+
       const wrapper = document.createElement("div");
-      wrapper.style.position = "relative";
+      wrapper.className = "cs-codeblock";
+
+      const header = document.createElement("div");
+      header.className = "cs-codeblock-header";
+
+      const languageLabel = document.createElement("span");
+      languageLabel.className = "cs-codeblock-lang";
+      languageLabel.textContent = language;
 
       const copyButton = document.createElement("button");
+      copyButton.type = "button";
       copyButton.className =
-        "copy-code absolute right-3 -top-3 rounded bg-muted px-2 py-1 text-xs leading-4 text-foreground font-medium";
-      copyButton.innerHTML = copyButtonLabel;
-      codeBlock.setAttribute("tabindex", "0");
-      codeBlock.appendChild(copyButton);
+        "copy-code inline-flex items-center gap-1.5 rounded-[4px] border border-border bg-background px-2.5 py-1 font-mono text-[11px] font-medium text-secondary transition-colors hover:border-foreground/40 hover:text-foreground";
+      copyButton.textContent = copyButtonLabel;
 
-      // wrap codebock with relative parent element
+      header.appendChild(languageLabel);
+      header.appendChild(copyButton);
+
+      codeBlock.setAttribute("tabindex", "0");
       codeBlock?.parentNode?.insertBefore(wrapper, codeBlock);
+      wrapper.appendChild(header);
       wrapper.appendChild(codeBlock);
 
       copyButton.addEventListener("click", async () => {
-        await copyCode(codeBlock, copyButton);
+        const codeText = code?.innerText ?? "";
+        try {
+          await navigator.clipboard.writeText(codeText);
+        } catch (_error) {
+          // Clipboard permissions can be unavailable; keep the UI calm.
+        }
+
+        copyButton.textContent = "Copied";
+        setTimeout(() => {
+          copyButton.textContent = copyButtonLabel;
+        }, 1200);
       });
-    }
-
-    async function copyCode(block, button) {
-      const code = block.querySelector("code");
-      const text = code?.innerText;
-
-      await navigator.clipboard.writeText(text ?? "");
-
-      // visual feedback that task is completed
-      button.innerText = "Copied";
-
-      setTimeout(() => {
-        button.innerText = copyButtonLabel;
-      }, 700);
     }
   }
   attachCopyButtons();
@@ -364,14 +433,14 @@ const wordCount = (post.body ?? "").split(/\s+/).length;
 
   /* Go to page start after page swap */
   document.addEventListener("astro:after-swap", () =>
-    window.scrollTo({ left: 0, top: 0, behavior: "instant" }),
+    window.scrollTo({ left: 0, top: 0, behavior: "instant" })
   );
 
   /** Add lazy loading to all images in the article */
   function addLazyLoading() {
     const article = document.querySelector("#article");
     if (!article) return;
-    
+
     const images = article.querySelectorAll("img:not([loading])");
     images.forEach((img) => {
       img.setAttribute("loading", "lazy");
@@ -381,22 +450,26 @@ const wordCount = (post.body ?? "").split(/\s+/).length;
 
   /** Keyboard navigation for posts */
   function setupKeyboardNavigation() {
-    const navContainer = document.querySelector('[data-prev-url]');
+    const navContainer = document.querySelector("[data-prev-url]");
     if (!navContainer) return;
-    
-    const prevUrl = navContainer.getAttribute('data-prev-url');
-    const nextUrl = navContainer.getAttribute('data-next-url');
-    
-    document.addEventListener('keydown', (e) => {
+    if (window.__csPostKeyboardNavBound) return;
+    window.__csPostKeyboardNavBound = true;
+
+    document.addEventListener("keydown", (e) => {
       // Ignore if user is typing in an input, textarea, or contenteditable
       if (e.target.matches('input, textarea, [contenteditable="true"]')) return;
-      
+
+      const currentNav = document.querySelector("[data-prev-url]");
+      if (!currentNav) return;
+      const prevUrl = currentNav.getAttribute("data-prev-url");
+      const nextUrl = currentNav.getAttribute("data-next-url");
+
       // J key for next post
-      if (e.key === 'j' && nextUrl) {
+      if (e.key === "j" && nextUrl) {
         window.location.href = nextUrl;
       }
       // K key for previous post
-      else if (e.key === 'k' && prevUrl) {
+      else if (e.key === "k" && prevUrl) {
         window.location.href = prevUrl;
       }
     });
@@ -410,9 +483,7 @@ const wordCount = (post.body ?? "").split(/\s+/).length;
 
     // Look for YouTube embeds
     const youtubeEmbedRegex = /\{% youtube (https:\/\/[^\s]+|[a-zA-Z0-9_-]+) %\}/g;
-    
-    let foundYoutubeEmbeds = false;
-    
+
     // Helper to extract a YouTube video ID from various URL formats
     const extractYouTubeId = (input) => {
       let videoId = input;
@@ -438,7 +509,6 @@ const wordCount = (post.body ?? "").split(/\s+/).length;
       const ytMatch = text.match(/\{% youtube (https:\/\/[^\s]+|[a-zA-Z0-9_-]+) %\}/);
 
       if (ytMatch && ytMatch[1]) {
-        foundYoutubeEmbeds = true;
         const videoId = extractYouTubeId(ytMatch[1]);
         const container = document.createElement("div");
         container.className = "youtube-embed-container";
@@ -458,12 +528,7 @@ const wordCount = (post.body ?? "").split(/\s+/).length;
     });
 
     // 2) Fallback: process any remaining text nodes that still contain shortcodes
-    const walker = document.createTreeWalker(
-      article,
-      NodeFilter.SHOW_TEXT,
-      null,
-      false,
-    );
+    const walker = document.createTreeWalker(article, NodeFilter.SHOW_TEXT, null, false);
 
     const textNodes = [];
     let node;
@@ -476,8 +541,7 @@ const wordCount = (post.body ?? "").split(/\s+/).length;
       let hasChanges = false;
 
       // Process YouTube embeds
-      content = content.replace(youtubeEmbedRegex, (match, videoId) => {
-        foundYoutubeEmbeds = true;
+      content = content.replace(youtubeEmbedRegex, (_match, videoId) => {
         hasChanges = true;
         videoId = extractYouTubeId(videoId);
 
@@ -511,7 +575,7 @@ const wordCount = (post.body ?? "").split(/\s+/).length;
 
   // Run the embed processing
   processEmbeds();
-  
+
   // Also run after astro navigation
   document.addEventListener("astro:page-load", processEmbeds);
 </script>

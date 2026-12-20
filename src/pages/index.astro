@@ -1,29 +1,30 @@
 ---
 import { getCollection } from "astro:content";
-import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
-import IconRss from "@/assets/icons/IconRss.svg";
-import Card from "@/components/Card.astro";
+import Datetime from "@/components/Datetime.astro";
 import Footer from "@/components/Footer.astro";
 import Header from "@/components/Header.astro";
-import Hr from "@/components/Hr.astro";
-import LinkButton from "@/components/LinkButton.astro";
 import Socials from "@/components/Socials.astro";
 import StructuredData from "@/components/StructuredData.astro";
-import { SITE, SOCIALS } from "@/config";
+import { SITE } from "@/config";
 import Layout from "@/layouts/Layout.astro";
+import { getPath } from "@/utils/getPath";
 import getSortedPosts from "@/utils/getSortedPosts";
+import { calculateReadingTime } from "@/utils/readingTime";
+import { slugifyStr } from "@/utils/slugify";
+import { originalImageFallback, vercelImage, vercelSrcset } from "@/utils/vercelImage";
 
 const posts = await getCollection("blog");
 
 const sortedPosts = getSortedPosts(posts);
 
-// Avatar with Vercel Image Optimization proxy and local fallback
-const gravatarUrl = "https://gravatar.com/avatar/ef133a0cc6308305d254916b70332b1a?s=400";
-const proxyUrl = `/_vercel/image?url=${encodeURIComponent(gravatarUrl)}&w=256&q=75`;
-const fallbackUrl = "/avatar-fallback.webp";
 const posts2025AndLater = sortedPosts.filter(({ data }) => data.pubDatetime.getFullYear() >= 2025);
 const featuredPosts = posts2025AndLater.filter(({ data }) => data.featured);
-const recentPosts = posts2025AndLater.filter(({ data }) => !data.featured);
+const featuredPost = featuredPosts[0] ?? posts2025AndLater[0] ?? sortedPosts[0];
+
+const recentPosts = posts2025AndLater.slice(0, SITE.postPerIndex);
+
+const featuredReadingTime = featuredPost ? calculateReadingTime(featuredPost.body ?? "") : "";
+const featuredUrl = featuredPost ? getPath(featuredPost.id, featuredPost.filePath) : "/posts";
 ---
 
 <Layout description={SITE.desc}>
@@ -31,97 +32,256 @@ const recentPosts = posts2025AndLater.filter(({ data }) => !data.featured);
   <StructuredData type="Person" data={{}} />
   <Header />
   <main id="main-content" data-layout="index">
-    <section id="hero" class="pt-6 pb-4">
-      <div class="flex flex-col sm:flex-row items-center sm:items-start gap-4">
-        <a href="/about" class="block mx-auto sm:mx-0 group">
+    <section id="hero" class="cs-lattice border-b border-border">
+      <div class="cs-container flex flex-col-reverse items-center justify-between gap-10 py-10 sm:py-24 lg:flex-row lg:gap-16 lg:py-28">
+        <div class="w-full min-w-0 max-w-[660px]">
+          <p class="cs-kicker">
+            <span class="cs-mark-square" aria-hidden="true"></span>
+            <span>JUSTCARLSON.COM · GREATER BOSTON</span>
+          </p>
+
+          <h1 class="mt-5 font-sans text-[44px] leading-[1.04] font-bold tracking-[-0.045em] text-foreground sm:text-[68px] lg:text-[84px] lg:leading-none">
+            Justin Carlson
+          </h1>
+
+          <p class="mt-5 font-mono text-[16px] leading-7 font-medium text-secondary sm:text-[20px]">
+            AI<span class="mx-1.5 text-mark">·</span>Homelab<span class="mx-1.5 text-mark">·</span>Systems
+          </p>
+
+          <p class="mt-5 max-w-[540px] font-sans text-[17px] leading-[1.63] text-secondary sm:text-[19px]">
+            Technician turned builder. Writing about AI tooling, Proxmox homelabs, and shipping real software in public.
+          </p>
+
+          <div class="mt-8 flex flex-col items-stretch gap-5 sm:flex-row sm:items-center sm:gap-6">
+            <a
+              href="/posts"
+              class="inline-flex w-full items-center justify-center gap-2 rounded-[6px] bg-foreground px-[18px] py-3 font-mono text-[14px] font-semibold text-background transition-opacity hover:opacity-90 sm:w-auto"
+            >
+              Read the posts →
+            </a>
+            <Socials includeRss size="md" />
+          </div>
+        </div>
+
+        <a
+          href="/about"
+          class="group relative flex size-[120px] shrink-0 items-center justify-center border border-border bg-[#161616] transition-colors hover:border-foreground/40 sm:size-[300px] lg:size-[360px]"
+        >
+          <span class="cs-corner-bracket" aria-hidden="true"></span>
           <img
-            src={proxyUrl}
-            onerror={`this.onerror=null; this.src='${fallbackUrl}';`}
+            src="/avatar-fallback.webp"
             alt={SITE.author}
-            width="160"
-            height="160"
+            width="296"
+            height="296"
             loading="eager"
-            class="w-40 h-40 rounded-full object-cover flex-shrink-0 transition-all duration-300 group-hover:scale-105 group-hover:shadow-xl"
+            decoding="async"
+            class="size-[104px] rounded-full object-cover transition-transform duration-300 group-hover:scale-[1.03] sm:size-[248px] lg:size-[296px]"
           />
         </a>
-        <div class="flex-1 text-center sm:text-left">
-          <h1 class="my-2 text-2xl font-bold sm:my-4 sm:text-3xl">
-            Hi, I'm @_justcarlson.
-            <a
-              target="_blank"
-              href="/rss.xml"
-              class="inline-block align-middle ml-1"
-              aria-label="rss feed"
-              title="RSS Feed"
-            >
-              <IconRss
-                width={20}
-                height={20}
-                class="scale-125 stroke-accent stroke-3"
-              />
-              <span class="sr-only">RSS Feed</span>
-            </a>
-          </h1>
-          <p>
-            {SITE.desc}
-          </p>
-          {
-            // only display if at least one social link is enabled
-            SOCIALS.filter((social) => social.active).length > 0 && (
-              <div class="mt-4 flex flex-row items-center justify-center sm:justify-start">
-                <Socials />
-              </div>
-            )
-          }
-        </div>
       </div>
     </section>
 
-    <Hr />
-
     {
-      featuredPosts.length > 0 && (
-        <>
-          <section id="featured" class="pt-12 pb-6">
-            <h2 class="text-2xl font-semibold tracking-wide">Featured</h2>
-            <ul>
-              {featuredPosts.map((data) => (
-                <Card variant="h3" {...data} showImage={false} />
-              ))}
-            </ul>
-          </section>
-          {recentPosts.length > 0 && <Hr />}
-        </>
+      featuredPost && (
+        <section id="featured" class="cs-container pt-14 pb-6 sm:pt-20">
+          <div class="cs-section-rule">
+            <h2 class="cs-kicker">
+              <span class="cs-mark-square" aria-hidden="true"></span>
+              <span>01 // FEATURED</span>
+            </h2>
+            <a
+              href="/posts"
+              class="font-mono text-[13px] font-medium text-accent transition-opacity hover:opacity-80"
+            >
+              All posts →
+            </a>
+          </div>
+
+          <article class="group mt-8 grid grid-cols-1 overflow-hidden rounded-[4px] border border-border bg-surface lg:grid-cols-[minmax(0,520px)_1fr]">
+            <a
+              href={featuredUrl}
+              tabindex="-1"
+              aria-hidden="true"
+              class="cs-lattice relative block min-h-[196px] overflow-hidden border-b border-border bg-elevated lg:min-h-[360px] lg:border-r lg:border-b-0"
+            >
+              {featuredPost.data.heroImage ? (
+                <img
+                  src={vercelImage(featuredPost.data.heroImage, 1080)}
+                  srcset={vercelSrcset(featuredPost.data.heroImage, [640, 1080])}
+                  sizes="(max-width: 1024px) 100vw, 520px"
+                  onerror={originalImageFallback(featuredPost.data.heroImage)}
+                  alt={featuredPost.data.heroImageAlt || featuredPost.data.title}
+                  width="1080"
+                  height="608"
+                  loading="eager"
+                  decoding="async"
+                  class="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                />
+              ) : (
+                <div class="flex h-full min-h-[196px] w-full items-center justify-center px-6 py-10 text-center lg:min-h-[360px]">
+                  <p class="max-w-[380px] font-sans text-[26px] leading-[1.15] font-bold tracking-[-0.03em] text-foreground sm:text-[34px]">
+                    {featuredPost.data.title}
+                    <span class="text-mark">.</span>
+                  </p>
+                </div>
+              )}
+            </a>
+
+            <div class="flex flex-col justify-between gap-8 p-6 sm:p-10">
+              <div>
+                <div class="flex flex-wrap items-center gap-2 font-mono text-[12px] tracking-[0.08em] uppercase text-secondary">
+                  <Datetime
+                    pubDatetime={featuredPost.data.pubDatetime}
+                    modDatetime={featuredPost.data.modDatetime}
+                    timezone={featuredPost.data.timezone}
+                    size="lg"
+                    uppercase
+                  />
+                  <span aria-hidden="true">·</span>
+                  <span>{featuredReadingTime}</span>
+                </div>
+
+                <a href={featuredUrl} class="mt-4 block focus-visible:outline-accent">
+                  <h3 class="font-sans text-[26px] leading-[1.18] font-bold tracking-[-0.03em] text-foreground transition-colors group-hover:text-accent sm:text-[34px]">
+                    {featuredPost.data.title}
+                  </h3>
+                </a>
+
+                <p class="mt-4 font-sans text-[16px] leading-[1.65] text-secondary sm:text-[17px]">
+                  {featuredPost.data.description}
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-4">
+                <ul class="flex flex-wrap gap-2">
+                  {(featuredPost.data.tags ?? []).map((tag) => (
+                    <li class="list-none">
+                      <a href={`/tags/${slugifyStr(tag)}/`} class="cs-chip">
+                        #{tag}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+
+                <a
+                  href={featuredUrl}
+                  class="font-mono text-[13px] font-medium text-accent transition-opacity hover:opacity-80"
+                >
+                  Read post →
+                </a>
+              </div>
+            </div>
+          </article>
+        </section>
       )
     }
 
     {
       recentPosts.length > 0 && (
-        <section id="recent-posts" class="pt-12 pb-6">
-          <ul>
-            {recentPosts.map(
-              (data, index) =>
-                index < SITE.postPerIndex && <Card variant="h3" {...data} showImage={false} />,
-            )}
+        <section id="recent-posts" class="cs-container pt-12 pb-6 sm:pt-16">
+          <div class="cs-section-rule">
+            <h2 class="cs-kicker">
+              <span class="cs-mark-square" aria-hidden="true"></span>
+              <span>02 // RECENT</span>
+            </h2>
+            <span class="font-mono text-[12px] tracking-[0.12em] uppercase text-secondary">
+              {posts2025AndLater.length} {posts2025AndLater.length === 1 ? "POST" : "POSTS"}
+            </span>
+          </div>
+
+          <ul class="divide-y divide-border border-b border-border">
+            {recentPosts.map((post) => {
+              const { data, id, filePath, body } = post;
+              const postUrl = getPath(id, filePath);
+              const readingTime = calculateReadingTime(body ?? "");
+              return (
+                <li class="list-none">
+                  <a
+                    href={postUrl}
+                    class="group grid grid-cols-1 items-baseline gap-2 py-7 sm:grid-cols-[200px_1fr_160px] sm:gap-6"
+                  >
+                    <Datetime
+                      pubDatetime={data.pubDatetime}
+                      modDatetime={data.modDatetime}
+                      timezone={data.timezone}
+                      size="lg"
+                      class="text-[13px]"
+                    />
+
+                    <div class="min-w-0">
+                      <h3 class="font-sans text-[20px] leading-[1.36] font-semibold tracking-[-0.015em] text-foreground transition-colors group-hover:text-accent sm:text-[22px]">
+                        {data.title}
+                      </h3>
+                      <p class="mt-1.5 font-sans text-[15px] leading-[1.5] text-secondary sm:text-[16px]">
+                        {data.description}
+                      </p>
+                    </div>
+
+                    <div class="flex items-center gap-2 font-mono text-[13px] text-secondary sm:justify-end">
+                      <span>{readingTime}</span>
+                      <span
+                        aria-hidden="true"
+                        class="inline-block transition-all group-hover:translate-x-1 group-hover:text-accent"
+                      >
+                        →
+                      </span>
+                    </div>
+                  </a>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )
     }
 
-    <div class="my-8 text-center">
-      <LinkButton href="/posts">
-        All Posts
-        <IconArrowRight class="inline-block" />
-      </LinkButton>
-    </div>
+    <section id="what-i-write-about" class="cs-container pt-12 pb-16 sm:pt-16 sm:pb-24">
+      <div class="cs-section-rule">
+        <h2 class="cs-kicker">
+          <span class="cs-mark-square" aria-hidden="true"></span>
+          <span>03 // WHAT I WRITE ABOUT</span>
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0">
+        <div class="py-7 md:px-8 md:py-8 md:first:pl-0">
+          <p class="font-mono text-[12px] font-medium text-accent">/01</p>
+          <h3 class="mt-3 font-sans text-[20px] font-bold tracking-[-0.02em] text-foreground">
+            AI tooling
+          </h3>
+          <p class="mt-2 font-sans text-[15px] leading-[1.6] text-secondary sm:text-[16px]">
+            Claude Code and agent workflows that turn ideas into shipped software.
+          </p>
+        </div>
+
+        <div class="py-7 md:px-8 md:py-8">
+          <p class="font-mono text-[12px] font-medium text-accent">/02</p>
+          <h3 class="mt-3 font-sans text-[20px] font-bold tracking-[-0.02em] text-foreground">
+            Proxmox homelab
+          </h3>
+          <p class="mt-2 font-sans text-[15px] leading-[1.6] text-secondary sm:text-[16px]">
+            Proxmox, Docker and Linux. The lab where things break first.
+          </p>
+        </div>
+
+        <div class="py-7 md:px-8 md:py-8 md:last:pr-0">
+          <p class="font-mono text-[12px] font-medium text-accent">/03</p>
+          <h3 class="mt-3 font-sans text-[20px] font-bold tracking-[-0.02em] text-foreground">
+            Shipping in public
+          </h3>
+          <p class="mt-2 font-sans text-[15px] leading-[1.6] text-secondary sm:text-[16px]">
+            Real projects, built and documented in the open.
+          </p>
+        </div>
+      </div>
+    </section>
   </main>
   <Footer />
 </Layout>
 
 <script>
   document.addEventListener("astro:page-load", () => {
-    const indexLayout = (document.querySelector("#main-content") as HTMLElement)
-      ?.dataset?.layout;
+    const indexLayout = (document.querySelector("#main-content") as HTMLElement)?.dataset?.layout;
     if (indexLayout) {
       sessionStorage.setItem("backUrl", "/");
     }

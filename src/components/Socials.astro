@@ -4,14 +4,16 @@ import IconBrandX from "@/assets/icons/IconBrandX.svg";
 import IconGitHub from "@/assets/icons/IconGitHub.svg";
 import IconLinkedin from "@/assets/icons/IconLinkedin.svg";
 import IconMail from "@/assets/icons/IconMail.svg";
+import IconRss from "@/assets/icons/IconRss.svg";
 import { SOCIALS } from "@/consts";
-import LinkButton from "./LinkButton.astro";
 
 export interface Props {
   centered?: boolean;
+  includeRss?: boolean;
+  size?: "sm" | "md";
 }
 
-const { centered = false } = Astro.props;
+const { centered = false, includeRss = false, size = "sm" } = Astro.props;
 
 const iconMap = {
   github: IconGitHub,
@@ -20,24 +22,43 @@ const iconMap = {
   linkedin: IconLinkedin,
   mail: IconMail,
 };
+
+const btnSizeClass = size === "md" ? "size-11" : "size-9";
+const iconSizeClass = size === "md" ? "size-[18px]" : "size-[17px]";
 ---
 
-<div class:list={["flex-wrap justify-center gap-1", { flex: centered }]}>
+<div class:list={["flex flex-wrap items-center gap-2", { "justify-center": centered }]}>
   {
     SOCIALS.filter((social) => social.active).map((social) => {
       const IconComponent = iconMap[social.icon as keyof typeof iconMap];
       return (
-        <LinkButton
+        <a
           href={social.href}
-          class="p-2 hover:rotate-6 sm:p-1"
+          target="_blank"
+          rel="noopener noreferrer"
+          class:list={["cs-icon-btn", btnSizeClass]}
           title={social.linkTitle}
+          aria-label={social.linkTitle}
         >
           {IconComponent && (
-            <IconComponent class="inline-block size-6 scale-125 fill-transparent stroke-current stroke-2 opacity-90 group-hover:fill-transparent sm:scale-110" />
+            <IconComponent class:list={[iconSizeClass, "fill-transparent stroke-current stroke-[1.75]"]} />
           )}
           <span class="sr-only">{social.linkTitle}</span>
-        </LinkButton>
+        </a>
       );
     })
+  }
+  {
+    includeRss && (
+      <a
+        href="/rss.xml"
+        class:list={["cs-icon-btn", btnSizeClass]}
+        title="RSS Feed"
+        aria-label="RSS Feed"
+      >
+        <IconRss class:list={[iconSizeClass, "fill-transparent stroke-current stroke-[1.75]"]} />
+        <span class="sr-only">RSS Feed</span>
+      </a>
+    )
   }
 </div>

@@ -1,50 +1,120 @@
 ---
 import IconBlueSky from "@/assets/icons/IconBlueSky.svg";
 import IconBrandX from "@/assets/icons/IconBrandX.svg";
-import IconFacebook from "@/assets/icons/IconFacebook.svg";
 import IconLinkedin from "@/assets/icons/IconLinkedin.svg";
 import IconMail from "@/assets/icons/IconMail.svg";
-import IconPinterest from "@/assets/icons/IconPinterest.svg";
-import IconTelegram from "@/assets/icons/IconTelegram.svg";
-import IconWhatsapp from "@/assets/icons/IconWhatsapp.svg";
 import { SHARE_LINKS } from "@/consts";
-import LinkButton from "./LinkButton.astro";
 
 const URL = Astro.url;
 
 const iconMap = {
-  whatsapp: IconWhatsapp,
-  facebook: IconFacebook,
   twitter: IconBrandX,
   bluesky: IconBlueSky,
   linkedin: IconLinkedin,
-  telegram: IconTelegram,
-  pinterest: IconPinterest,
   mail: IconMail,
 };
+
+const shareOrder = ["twitter", "linkedin", "bluesky", "mail"] as const;
+
+const shareLinks = shareOrder
+  .map((icon) => SHARE_LINKS.find((social) => social.icon === icon))
+  .filter((social): social is (typeof SHARE_LINKS)[number] => Boolean(social));
 ---
 
-<div
-  class="flex flex-col flex-wrap items-center justify-center gap-2 sm:gap-1 sm:items-start"
->
-  <span class="italic">Share this post on:</span>
-  <div class="text-center flex flex-wrap gap-1">
+<div class="flex flex-wrap items-center gap-3">
+  <span class="font-mono text-[11px] tracking-[0.14em] uppercase text-secondary">SHARE</span>
+  <div class="flex items-center gap-1.5">
     {
-      SHARE_LINKS.map((social) => {
+      shareLinks.map((social) => {
         const IconComponent = iconMap[social.icon as keyof typeof iconMap];
+        const isMail = social.icon === "mail";
+        const href = `${social.href}${encodeURIComponent(URL.toString())}`;
         return (
-          <LinkButton
-            href={`${social.href + URL}`}
-            class="p-3 sm:p-2 hover:rotate-6"
+          <a
+            href={href}
+            target={isMail ? undefined : "_blank"}
+            rel={isMail ? undefined : "noopener noreferrer"}
+            class="cs-icon-btn size-9"
+            aria-label={social.linkTitle}
             title={social.linkTitle}
           >
             {IconComponent && (
-              <IconComponent class="inline-block size-8 sm:size-6 fill-transparent stroke-current stroke-2 opacity-90 group-hover:fill-transparent" />
+              <IconComponent class="size-4 fill-transparent stroke-current stroke-2" />
             )}
             <span class="sr-only">{social.linkTitle}</span>
-          </LinkButton>
+          </a>
         );
       })
     }
+
+    <button
+      id="copy-link-btn"
+      type="button"
+      class="cs-icon-btn size-9"
+      aria-label="Copy link"
+      title="Copy link"
+    >
+      <svg
+        class="copy-link-icon size-4"
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+      </svg>
+      <svg
+        class="copy-link-check hidden size-4 text-accent"
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M20 6 9 17l-5-5" />
+      </svg>
+      <span class="sr-only">Copy link</span>
+    </button>
   </div>
 </div>
+
+<script is:inline data-astro-rerun>
+  (function () {
+    const button = document.getElementById("copy-link-btn");
+    if (!button || button.dataset.bound === "true") return;
+    button.dataset.bound = "true";
+
+    const linkIcon = button.querySelector(".copy-link-icon");
+    const checkIcon = button.querySelector(".copy-link-check");
+    let resetTimer;
+
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+      } catch (_error) {
+        // Clipboard access can be denied; still offer visual feedback.
+      }
+
+      linkIcon?.classList.add("hidden");
+      checkIcon?.classList.remove("hidden");
+      button.setAttribute("aria-label", "Copied");
+      button.setAttribute("title", "Copied");
+
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => {
+        linkIcon?.classList.remove("hidden");
+        checkIcon?.classList.add("hidden");
+        button.setAttribute("aria-label", "Copy link");
+        button.setAttribute("title", "Copy link");
+      }, 1500);
+    });
+  })();
+</script>

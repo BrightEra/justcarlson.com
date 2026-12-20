@@ -19,31 +19,43 @@ const { props } = Astro;
 const backUrl = SITE.showBackButton ? Astro.url.pathname : "/";
 ---
 
-<main
-  data-backUrl={backUrl}
-  id="main-content"
-  class="mx-auto w-full max-w-3xl px-4 pb-4"
->
-  {
-    "titleTransition" in props ? (
-      <h1 class="text-2xl font-semibold sm:text-3xl mt-8">
-        {props.pageTitle[0]}
-        <span transition:name={props.titleTransition}>
-          {props.pageTitle[1]}
-        </span>
-      </h1>
-    ) : (
-      <h1 class="text-2xl font-semibold sm:text-3xl mt-8">{props.pageTitle}</h1>
-    )
-  }
-  <p class="mt-2 mb-6 italic">{props.pageDesc}</p>
-  <slot />
+<main data-backUrl={backUrl} id="main-content" class="w-full pb-16">
+  <section class="cs-lattice border-b border-border">
+    <div class="cs-container pt-12 pb-10 sm:pt-20 sm:pb-12">
+      <p class="cs-kicker">
+        <span class="cs-mark-square" aria-hidden="true"></span>
+        <span>INDEX</span>
+      </p>
+      {
+        "titleTransition" in props ? (
+          <h1 class="mt-4 font-mono text-[36px] leading-[1.15] font-bold tracking-[-0.03em] text-foreground sm:text-[48px] sm:leading-[1.1]">
+            {props.pageTitle[0]}{" "}
+            <span transition:name={props.titleTransition}>{props.pageTitle[1]}</span>
+          </h1>
+        ) : (
+          <h1 class="mt-4 font-mono text-[36px] leading-[1.15] font-bold tracking-[-0.03em] text-foreground sm:text-[48px] sm:leading-[1.1]">
+            {props.pageTitle}
+          </h1>
+        )
+      }
+      {
+        props.pageDesc && (
+          <p class="mt-4 max-w-[540px] font-sans text-[16px] leading-[1.6] text-secondary sm:text-[18px]">
+            {props.pageDesc}
+          </p>
+        )
+      }
+    </div>
+  </section>
+
+  <div class="cs-container pt-10 pb-8 sm:pt-12">
+    <slot />
+  </div>
 </main>
 
 <script>
   document.addEventListener("astro:page-load", () => {
-    const mainContent: HTMLElement | null =
-      document.querySelector("#main-content");
+    const mainContent: HTMLElement | null = document.querySelector("#main-content");
     const backUrl = mainContent?.dataset?.backurl;
     if (backUrl) {
       sessionStorage.setItem("backUrl", backUrl);

@@ -8,19 +8,47 @@ export interface Props {
   frontmatter: {
     title: string;
     description?: string;
+    variant?: "about" | "prose";
+    kicker?: string;
   };
 }
 
 const { frontmatter } = Astro.props;
+const isAbout = frontmatter.variant === "about";
 ---
 
 <Layout title={`${frontmatter.title} | ${SITE.title}`} description={frontmatter.description}>
   <Header />
-  <main id="main-content" class="mx-auto w-full max-w-3xl px-4 pb-12">
-    <section id="about" class="prose mb-28 max-w-3xl prose-img:border-0 mt-8">
-      <h1 class="text-2xl tracking-wider sm:text-3xl">{frontmatter.title}</h1>
-      <slot />
-    </section>
-  </main>
+  {
+    isAbout ? (
+      <main id="main-content" class="flex-1">
+        <slot />
+      </main>
+    ) : (
+      <>
+        <div class="cs-lattice border-b border-border py-12 sm:py-16">
+          <div class="cs-container">
+            <p class="cs-kicker">
+              <span class="cs-mark-square" aria-hidden="true" />
+              <span>{frontmatter.kicker ?? "LEGAL · JUSTCARLSON.COM"}</span>
+            </p>
+            <h1 class="mt-5 font-mono text-3xl font-bold tracking-[-0.03em] text-foreground sm:text-5xl">
+              {frontmatter.title}
+            </h1>
+            {frontmatter.description && (
+              <p class="mt-4 max-w-[640px] font-sans text-[16px] leading-[1.65] text-secondary sm:text-[18px]">
+                {frontmatter.description}
+              </p>
+            )}
+          </div>
+        </div>
+        <main id="main-content" class="cs-container flex-1 py-12 sm:py-16">
+          <article class="prose max-w-[720px]">
+            <slot />
+          </article>
+        </main>
+      </>
+    )
+  }
   <Footer />
 </Layout>
