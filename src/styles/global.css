@@ -22,19 +22,20 @@
 
 :root,
 html[data-theme="light"] {
-  --background: #f2f5ec;  /* Leaf Blue background */
-  --foreground: #282728;  /* Keep existing dark text */
-  --accent: #1158d1;      /* Leaf Blue accent (blue) */
-  --muted: #dde3d5;       /* Harmonized with Leaf Blue bg */
-  --border: #c8d1c0;      /* Slightly darker than muted */
+  --background: #f4f3ef;  /* Editorial Paper warm ground */
+  --foreground: #161616;  /* Charcoal Ink */
+  --accent: #dc143c;      /* Crimson Signal */
+  --muted: #e6e4dc;
+  --border: #d5d2c9;
 }
 
 html[data-theme="dark"] {
-  --background: #000123;  /* AstroPaper v4 dark navy */
-  --foreground: #eaedf3;  /* Keep existing light text */
-  --accent: #617bff;      /* AstroPaper v4 purple-blue accent */
-  --muted: #1a1a3d;       /* Dark navy muted */
-  --border: #2a2a5a;      /* Slightly lighter than muted */
+  --background: #161616;  /* Charcoal Signal ground */
+  --foreground: #f2f2f0;  /* Primary Off-White Ink */
+  /* Lighter Crimson Signal for AA normal-text contrast on #161616 */
+  --accent: #f24462;
+  --muted: #1e1e1d;
+  --border: #2a2a2a;
 }
 
 @theme {

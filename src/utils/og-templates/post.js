@@ -1,113 +1,24 @@
 import satori from "satori";
-// import { html } from "satori-html";
+import { SITE } from "@/config";
 import loadGoogleFonts from "../loadGoogleFont";
 
 /**
  * Open Graph Image Template for Blog Posts
  *
- * This template generates social media preview cards for blog posts.
- *
- * Shows the site domain on the right side of the card, with the author
- * name on the left.
+ * Generates Charcoal Signal social preview cards for blog posts.
  */
 
-// const markup = html`<div
-//       style={{
-//         background: "#fefbfb",
-//         width: "100%",
-//         height: "100%",
-//         display: "flex",
-//         alignItems: "center",
-//         justifyContent: "center",
-//       }}
-//     >
-//       <div
-//         style={{
-//           position: "absolute",
-//           top: "-1px",
-//           right: "-1px",
-//           border: "4px solid #000",
-//           background: "#ecebeb",
-//           opacity: "0.9",
-//           borderRadius: "4px",
-//           display: "flex",
-//           justifyContent: "center",
-//           margin: "2.5rem",
-//           width: "88%",
-//           height: "80%",
-//         }}
-//       />
-
-//       <div
-//         style={{
-//           border: "4px solid #000",
-//           background: "#fefbfb",
-//           borderRadius: "4px",
-//           display: "flex",
-//           justifyContent: "center",
-//           margin: "2rem",
-//           width: "88%",
-//           height: "80%",
-//         }}
-//       >
-//         <div
-//           style={{
-//             display: "flex",
-//             flexDirection: "column",
-//             justifyContent: "space-between",
-//             margin: "20px",
-//             width: "90%",
-//             height: "90%",
-//           }}
-//         >
-//           <p
-//             style={{
-//               fontSize: 72,
-//               fontWeight: "bold",
-//               maxHeight: "84%",
-//               overflow: "hidden",
-//             }}
-//           >
-//             {post.data.title}
-//           </p>
-//           <div
-//             style={{
-//               display: "flex",
-//               justifyContent: "space-between",
-//               width: "100%",
-//               marginBottom: "8px",
-//               fontSize: 28,
-//             }}
-//           >
-//             <span>
-//               by{" "}
-//               <span
-//                 style={{
-//                   color: "transparent",
-//                 }}
-//               >
-//                 "
-//               </span>
-//               <span style={{ overflow: "hidden", fontWeight: "bold" }}>
-//                 {post.data.author}
-//               </span>
-//             </span>
-
-//             <span style={{ overflow: "hidden", fontWeight: "bold" }}>
-//               {SITE.title}
-//             </span>
-//           </div>
-//         </div>
-//       </div>
-//     </div>`;
+const siteHost = new URL(SITE.website).hostname;
 
 export default async (post) => {
+  const author = post.data.author;
+
   return satori(
     {
       type: "div",
       props: {
         style: {
-          background: "#fefbfb",
+          background: "#161616",
           width: "100%",
           height: "100%",
           display: "flex",
@@ -123,10 +34,9 @@ export default async (post) => {
                 boxSizing: "border-box",
                 top: "-1px",
                 right: "-1px",
-                border: "4px solid #000",
-                background: "#ecebeb",
-                opacity: "0.9",
-                borderRadius: "4px",
+                border: "2px solid #2A2A2A",
+                background: "#111111",
+                borderRadius: "12px",
                 display: "flex",
                 justifyContent: "center",
                 margin: "2.5rem",
@@ -141,12 +51,13 @@ export default async (post) => {
               style: {
                 position: "relative",
                 boxSizing: "border-box",
-                border: "4px solid #000",
-                background: "#fefbfb",
-                borderRadius: "4px",
+                border: "2px solid #2A2A2A",
+                background: "#111111",
+                borderRadius: "12px",
                 display: "flex",
                 justifyContent: "center",
                 margin: "2rem",
+                padding: "56px 64px",
                 width: "88%",
                 height: "80%",
               },
@@ -157,23 +68,47 @@ export default async (post) => {
                     display: "flex",
                     flexDirection: "column",
                     justifyContent: "space-between",
-                    margin: "20px",
-                    width: "90%",
-                    height: "90%",
+                    width: "100%",
+                    height: "100%",
                   },
                   children: [
                     {
-                      type: "p",
+                      type: "div",
                       props: {
                         style: {
-                          // Satori 0.63 applies browser margins to <p>; keep the 0.18 position.
-                          margin: "17px 0 0 0",
-                          fontSize: 72,
-                          fontWeight: "bold",
-                          maxHeight: "84%",
+                          display: "flex",
+                          flexDirection: "column",
+                          maxHeight: "80%",
                           overflow: "hidden",
                         },
-                        children: post.data.title,
+                        children: [
+                          {
+                            type: "div",
+                            props: {
+                              style: {
+                                width: "72px",
+                                height: "6px",
+                                background: "#DC143C",
+                                borderRadius: "3px",
+                              },
+                            },
+                          },
+                          {
+                            type: "p",
+                            props: {
+                              style: {
+                                // Satori applies browser margins to <p>; set them explicitly.
+                                margin: "28px 0 0 0",
+                                fontSize: 68,
+                                lineHeight: "1.12",
+                                fontWeight: "bold",
+                                color: "#F2F2F0",
+                                overflow: "hidden",
+                              },
+                              children: post.data.title,
+                            },
+                          },
+                        ],
                       },
                     },
                     {
@@ -182,9 +117,10 @@ export default async (post) => {
                         style: {
                           display: "flex",
                           justifyContent: "space-between",
+                          alignItems: "center",
                           width: "100%",
-                          marginBottom: "8px",
-                          fontSize: 28,
+                          fontSize: 26,
+                          color: "#A8A8A4",
                         },
                         children: [
                           {
@@ -198,8 +134,9 @@ export default async (post) => {
                                     style: {
                                       overflow: "hidden",
                                       fontWeight: "bold",
+                                      color: "#F2F2F0",
                                     },
-                                    children: post.data.author,
+                                    children: author,
                                   },
                                 },
                               ],
@@ -208,8 +145,21 @@ export default async (post) => {
                           {
                             type: "span",
                             props: {
-                              style: { overflow: "hidden", fontWeight: "bold" },
-                              children: "justcarlson.com",
+                              style: {
+                                overflow: "hidden",
+                                fontWeight: "bold",
+                                color: "#F2F2F0",
+                              },
+                              children: [
+                                siteHost,
+                                {
+                                  type: "span",
+                                  props: {
+                                    style: { color: "#DC143C" },
+                                    children: ".",
+                                  },
+                                },
+                              ],
                             },
                           },
                         ],
@@ -227,7 +177,7 @@ export default async (post) => {
       width: 1200,
       height: 630,
       embedFont: true,
-      fonts: await loadGoogleFonts(post.data.title + post.data.author + "justcarlson.com" + "by"),
+      fonts: await loadGoogleFonts(post.data.title + author + siteHost + "by."),
     }
   );
 };
