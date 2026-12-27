@@ -113,7 +113,8 @@ html[data-theme="dark"] {
   }
 
   html {
-    @apply overflow-y-scroll scroll-smooth;
+    /* Reserve the sticky header's 60px/72px height plus 16px for its border and gap. */
+    @apply overflow-y-scroll scroll-pt-[76px] scroll-smooth sm:scroll-pt-[88px];
   }
 
   body {
