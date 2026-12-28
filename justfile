@@ -36,6 +36,14 @@ build:
 format:
     npm run format
 
+# Verify SessionStart hook bundle, types, lint, format, and tests
+check-hooks:
+    npm run hooks:check
+    npm run hooks:typecheck
+    npm run hooks:lint
+    npm run hooks:format:check
+    npm run hooks:test
+
 # Sync Astro content collections
 sync:
     npm run sync
