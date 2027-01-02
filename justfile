@@ -24,9 +24,17 @@ bootstrap:
 preview:
     npm run dev -- --host
 
-# Run Biome lint
+# Run Biome lint and UI color token check
 lint:
     npm run lint
+
+# Run Biome check and UI color token check
+check:
+    npm run check
+
+# Verify UI source files contain no unratcheted raw hex or rgb()/rgba() colors
+check-colors:
+    npm run check:colors
 
 # Run full build with type checking
 build:
