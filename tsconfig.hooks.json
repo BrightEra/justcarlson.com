@@ -16,5 +16,5 @@
     "noEmit": true,
     "skipLibCheck": false
   },
-  "include": [".claude/hooks/**/*.mts", "scripts/build.mts", "vitest.config.mts"]
+  "include": [".claude/hooks/**/*.mts", "scripts/**/*.mts", "vitest.config.mts"]
 }
