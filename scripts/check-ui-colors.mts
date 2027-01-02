@@ -34,7 +34,7 @@ const SRC_UI_EXTENSIONS: ReadonlySet<string> = new Set([
 
 const PUBLIC_UI_EXTENSIONS: ReadonlySet<string> = new Set([".css", ".js", ".mjs"]);
 const EXCLUDED_RELATIVE_DIRS: ReadonlySet<string> = new Set(["src/content"]);
-const HTML_COMMENT_EXTENSIONS: ReadonlySet<string> = new Set([
+const MARKUP_EXTENSIONS: ReadonlySet<string> = new Set([
   ".astro",
   ".html",
   ".mdx",
@@ -42,23 +42,6 @@ const HTML_COMMENT_EXTENSIONS: ReadonlySet<string> = new Set([
   ".svg",
   ".vue",
 ]);
-const LINE_COMMENT_EXTENSIONS: ReadonlySet<string> = new Set([
-  ".astro",
-  ".js",
-  ".jsx",
-  ".mdx",
-  ".mjs",
-  ".mts",
-  ".svelte",
-  ".ts",
-  ".tsx",
-  ".vue",
-]);
-
-const HTML_COMMENT_PATTERN = /<!--[\s\S]*?-->/g;
-const BLOCK_COMMENT_PATTERN = /(?<![A-Za-z0-9_.*])\/\*[\s\S]*?\*\//g;
-const FULL_LINE_COMMENT_PATTERN = /^[ \t]*\/\/[^\r\n]*/gm;
-const TRAILING_LINE_COMMENT_PATTERN = /([;{},()][ \t]*)\/\/[^\r\n"'`<>]*/g;
 
 const RAW_RGB_PATTERN = /(?<![A-Za-z0-9_-])rgba?\(\s*(?:\d|\.\d)[^)]*\)/gi;
 const RAW_HEX_PATTERN =
@@ -161,34 +144,316 @@ const maskSpanWithSpaces = (chars: Array<string>, start: number, endExclusive: n
   }
 };
 
+const isAsciiIdentChar = (ch: string): boolean =>
+  (ch >= "a" && ch <= "z") || (ch >= "A" && ch <= "Z") || (ch >= "0" && ch <= "9") || ch === "_";
+
+const isTagStartChar = (ch: string): boolean =>
+  (ch >= "a" && ch <= "z") || (ch >= "A" && ch <= "Z") || ch === "/" || ch === "!" || ch === "?";
+
+const skipQuotedLiteral = (
+  content: string,
+  startQuoteIndex: number,
+  endExclusive: number,
+): number => {
+  const quote = content[startQuoteIndex] ?? '"';
+  const allowMultiline = quote === "`";
+  let i = startQuoteIndex + 1;
+  while (i < endExclusive) {
+    const ch = content[i] ?? "";
+    if (ch === "\\") {
+      i += 2;
+      continue;
+    }
+    if (!allowMultiline && (ch === "\n" || ch === "\r")) {
+      return i;
+    }
+    if (ch === quote) {
+      return i + 1;
+    }
+    i += 1;
+  }
+  return endExclusive;
+};
+
+const scanCodeRange = (
+  content: string,
+  chars: Array<string>,
+  start: number,
+  endExclusive: number,
+  allowLineComments: boolean,
+): void => {
+  let i = start;
+  while (i < endExclusive) {
+    const ch = content[i] ?? "";
+    const next = content[i + 1] ?? "";
+
+    if (ch === "/" && next === "*") {
+      const closeIndex = content.indexOf("*/", i + 2);
+      const commentEnd =
+        closeIndex === -1 || closeIndex + 2 > endExclusive ? endExclusive : closeIndex + 2;
+      maskSpanWithSpaces(chars, i, commentEnd);
+      i = commentEnd;
+      continue;
+    }
+
+    if (allowLineComments && ch === "/" && next === "/") {
+      let lineEnd = i + 2;
+      while (lineEnd < endExclusive && content[lineEnd] !== "\n" && content[lineEnd] !== "\r") {
+        lineEnd += 1;
+      }
+      maskSpanWithSpaces(chars, i, lineEnd);
+      i = lineEnd;
+      continue;
+    }
+
+    if (ch === '"' || (allowLineComments && ch === "`")) {
+      i = skipQuotedLiteral(content, i, endExclusive);
+      continue;
+    }
+
+    if (ch === "'") {
+      const prev = i > start ? (content[i - 1] ?? "") : "";
+      if (!allowLineComments || !isAsciiIdentChar(prev)) {
+        i = skipQuotedLiteral(content, i, endExclusive);
+        continue;
+      }
+    }
+
+    i += 1;
+  }
+};
+
+const findFrontmatterEnd = (content: string): number => {
+  if (!content.startsWith("---")) return 0;
+  const firstNewline = content.indexOf("\n");
+  if (firstNewline === -1) return 0;
+  if (content.slice(3, firstNewline).trim().length !== 0) return 0;
+
+  let searchFrom = firstNewline + 1;
+  while (searchFrom < content.length) {
+    const candidate = content.indexOf("\n---", searchFrom);
+    if (candidate === -1) return 0;
+    const afterFence = candidate + 4;
+    const lineEnd = content.indexOf("\n", afterFence);
+    const trailing =
+      lineEnd === -1 ? content.slice(afterFence) : content.slice(afterFence, lineEnd);
+    if (trailing.trim().length === 0) {
+      return lineEnd === -1 ? content.length : lineEnd;
+    }
+    searchFrom = afterFence;
+  }
+  return 0;
+};
+
+const matchCaseInsensitiveAt = (content: string, index: number, targetLower: string): boolean =>
+  content.slice(index, index + targetLower.length).toLowerCase() === targetLower;
+
+const findTagOpenEnd = (content: string, start: number): number => {
+  let i = start;
+  while (i < content.length) {
+    const ch = content[i] ?? "";
+    if (ch === '"' || ch === "'") {
+      i = skipQuotedLiteral(content, i, content.length);
+      continue;
+    }
+    if (ch === ">") {
+      return i + 1;
+    }
+    i += 1;
+  }
+  return content.length;
+};
+
+const findClosingRawTag = (content: string, start: number, tagNameLower: string): number => {
+  const needle = `</${tagNameLower}`;
+  let searchFrom = start;
+  while (searchFrom < content.length) {
+    let i = searchFrom;
+    let found = -1;
+    while (i <= content.length - needle.length) {
+      if (matchCaseInsensitiveAt(content, i, needle)) {
+        const boundary = content[i + needle.length] ?? "";
+        if (
+          boundary === ">" ||
+          boundary === " " ||
+          boundary === "\t" ||
+          boundary === "\n" ||
+          boundary === "\r"
+        ) {
+          found = i;
+          break;
+        }
+      }
+      i += 1;
+    }
+    if (found === -1) return content.length;
+    return found;
+  }
+  return content.length;
+};
+
+const scanMarkupDocument = (content: string, chars: Array<string>, ext: string): void => {
+  let i = 0;
+  if (ext === ".astro" || ext === ".mdx") {
+    const fmEnd = findFrontmatterEnd(content);
+    if (fmEnd > 0) {
+      if (ext === ".astro") {
+        scanCodeRange(content, chars, 3, fmEnd - 3, true);
+      }
+      i = fmEnd;
+    }
+  }
+
+  let inTag = false;
+  let braceDepth = 0;
+
+  while (i < content.length) {
+    const ch = content[i] ?? "";
+    const next = content[i + 1] ?? "";
+
+    if (braceDepth > 0) {
+      if (ch === "/" && next === "*") {
+        const closeIndex = content.indexOf("*/", i + 2);
+        const commentEnd = closeIndex === -1 ? content.length : closeIndex + 2;
+        maskSpanWithSpaces(chars, i, commentEnd);
+        i = commentEnd;
+        continue;
+      }
+      if (ch === "/" && next === "/") {
+        let lineEnd = i + 2;
+        while (lineEnd < content.length && content[lineEnd] !== "\n" && content[lineEnd] !== "\r") {
+          lineEnd += 1;
+        }
+        maskSpanWithSpaces(chars, i, lineEnd);
+        i = lineEnd;
+        continue;
+      }
+      if (ch === '"' || ch === "`") {
+        i = skipQuotedLiteral(content, i, content.length);
+        continue;
+      }
+      if (ch === "'") {
+        const prev = i > 0 ? (content[i - 1] ?? "") : "";
+        if (!isAsciiIdentChar(prev)) {
+          i = skipQuotedLiteral(content, i, content.length);
+          continue;
+        }
+      }
+      if (ch === "{") {
+        braceDepth += 1;
+        i += 1;
+        continue;
+      }
+      if (ch === "}") {
+        braceDepth -= 1;
+        i += 1;
+        continue;
+      }
+      i += 1;
+      continue;
+    }
+
+    if (inTag) {
+      if (ch === '"' || ch === "'") {
+        i = skipQuotedLiteral(content, i, content.length);
+        continue;
+      }
+      if (ch === "{" && ext !== ".html" && ext !== ".svg") {
+        braceDepth = 1;
+        i += 1;
+        continue;
+      }
+      if (ch === ">") {
+        inTag = false;
+        i += 1;
+        continue;
+      }
+      i += 1;
+      continue;
+    }
+
+    if (content.startsWith("<!--", i)) {
+      const closeIndex = content.indexOf("-->", i + 4);
+      const commentEnd = closeIndex === -1 ? content.length : closeIndex + 3;
+      maskSpanWithSpaces(chars, i, commentEnd);
+      i = commentEnd;
+      continue;
+    }
+
+    if (
+      ch === "<" &&
+      matchCaseInsensitiveAt(content, i + 1, "script") &&
+      !isAsciiIdentChar(content[i + 7] ?? "")
+    ) {
+      const openEnd = findTagOpenEnd(content, i + 7);
+      const selfClosing = content.slice(i, openEnd).trimEnd().endsWith("/>");
+      if (selfClosing) {
+        i = openEnd;
+        continue;
+      }
+      const closeStart = findClosingRawTag(content, openEnd, "script");
+      scanCodeRange(content, chars, openEnd, closeStart, true);
+      i = findTagOpenEnd(content, closeStart);
+      continue;
+    }
+
+    if (
+      ch === "<" &&
+      matchCaseInsensitiveAt(content, i + 1, "style") &&
+      !isAsciiIdentChar(content[i + 6] ?? "")
+    ) {
+      const openEnd = findTagOpenEnd(content, i + 6);
+      const selfClosing = content.slice(i, openEnd).trimEnd().endsWith("/>");
+      if (selfClosing) {
+        i = openEnd;
+        continue;
+      }
+      const closeStart = findClosingRawTag(content, openEnd, "style");
+      scanCodeRange(content, chars, openEnd, closeStart, false);
+      i = findTagOpenEnd(content, closeStart);
+      continue;
+    }
+
+    if (ch === "<" && isTagStartChar(next)) {
+      inTag = true;
+      i += 1;
+      continue;
+    }
+
+    if (ch === "{" && ext !== ".html" && ext !== ".svg") {
+      braceDepth = 1;
+      i += 1;
+      continue;
+    }
+
+    if (ext === ".mdx" && ch === "/" && next === "*" && content[i - 1] === "{") {
+      const closeIndex = content.indexOf("*/", i + 2);
+      const commentEnd = closeIndex === -1 ? content.length : closeIndex + 2;
+      maskSpanWithSpaces(chars, i, commentEnd);
+      i = commentEnd;
+      continue;
+    }
+
+    i += 1;
+  }
+};
+
 export const stripCommentsPreservingOffsets = (content: string, filePath: string): string => {
   const ext = getExtension(filePath);
-  const chars = Array.from(content);
+  // Use UTF-16 code units (`split("")`), NOT `Array.from(content)`, so indices match RegExp offsets on astral Unicode.
+  const chars = content.split("");
 
-  if (HTML_COMMENT_EXTENSIONS.has(ext)) {
-    const current = chars.join("");
-    for (const match of current.matchAll(HTML_COMMENT_PATTERN)) {
-      maskSpanWithSpaces(chars, match.index, match.index + match[0].length);
-    }
+  if (ext === ".css") {
+    scanCodeRange(content, chars, 0, content.length, false);
+    return chars.join("");
   }
 
-  const afterHtml = chars.join("");
-  for (const match of afterHtml.matchAll(BLOCK_COMMENT_PATTERN)) {
-    maskSpanWithSpaces(chars, match.index, match.index + match[0].length);
+  if (MARKUP_EXTENSIONS.has(ext)) {
+    scanMarkupDocument(content, chars, ext);
+    return chars.join("");
   }
 
-  if (LINE_COMMENT_EXTENSIONS.has(ext)) {
-    const afterBlocks = chars.join("");
-    for (const match of afterBlocks.matchAll(FULL_LINE_COMMENT_PATTERN)) {
-      maskSpanWithSpaces(chars, match.index, match.index + match[0].length);
-    }
-    const afterFullLine = chars.join("");
-    for (const match of afterFullLine.matchAll(TRAILING_LINE_COMMENT_PATTERN)) {
-      const prefixLength = (match[1] ?? "").length;
-      maskSpanWithSpaces(chars, match.index + prefixLength, match.index + match[0].length);
-    }
-  }
-
+  scanCodeRange(content, chars, 0, content.length, true);
   return chars.join("");
 };
 

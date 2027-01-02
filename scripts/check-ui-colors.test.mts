@@ -87,6 +87,39 @@ describe("scanSourceColors", () => {
         assert.deepStrictEqual(scanSourceColors("src/components/Clean.astro", astroSample), []);
       }),
   );
+
+  it.effect(
+    "preserves UTF-16 offsets around astral emoji comments and does not mask across quoted /* ... */ strings",
+    () =>
+      Effect.sync(() => {
+        const emojiCss = "a {color:/* 🎨 */#ff0000;}";
+        assert.deepStrictEqual(scanSourceColors("src/styles/test.css", emojiCss), [
+          {
+            file: "src/styles/test.css",
+            line: 1,
+            column: 18,
+            raw: "#ff0000",
+            normalized: "#ff0000",
+            kind: "hex",
+          },
+        ]);
+
+        const quotedMarkup = `<div title="/*" class="bg-[#ff0000]">Justin's site — don't hide</div><div title="*/">End</div>`;
+        assert.deepStrictEqual(
+          scanSourceColors("src/components/Quoted.astro", quotedMarkup).map((c) => c.normalized),
+          ["#ff0000"],
+        );
+
+        const quotedJs = `const open = "/*";\nconst color = "#00ff88";\nconst close = "*/";\n`;
+        assert.deepStrictEqual(
+          scanSourceColors("src/utils/quoted.ts", quotedJs).map((c) => ({
+            line: c.line,
+            normalized: c.normalized,
+          })),
+          [{ line: 2, normalized: "#00ff88" }],
+        );
+      }),
+  );
 });
 
 describe("evaluateUiColorCheck", () => {
